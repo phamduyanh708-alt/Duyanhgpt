@@ -40,3 +40,6 @@ body {
 /* Netlify injects a fixed bottom-right badge on free projects: reserve room so it never covers controls. */
 body:has(#nl-badge-frame, iframe[title*='Netlify']) .composer-dock { padding-bottom: calc(60px + env(safe-area-inset-bottom)); }
 body:has(#nl-badge-frame, iframe[title*='Netlify']) .badge-pad { padding-bottom: 72px; }
+
+html.netlify-badge .composer-dock { padding-bottom: calc(68px + env(safe-area-inset-bottom)); }
+html.netlify-badge .badge-pad { padding-bottom: 76px; }

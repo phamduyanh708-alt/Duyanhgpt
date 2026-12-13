@@ -4,3 +4,5 @@ import App from './App';
 import './styles/index.css';
 
 createRoot(document.getElementById('root')!).render(<StrictMode><App /></StrictMode>);
+
+if (location.hostname.endsWith('.netlify.app')) document.documentElement.classList.add('netlify-badge');

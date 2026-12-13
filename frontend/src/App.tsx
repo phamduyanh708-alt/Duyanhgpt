@@ -110,7 +110,7 @@ export default function App() {
                 </div>
               ) : <Welcome onPick={setPrefill} />}
             </div>
-            <Composer onSend={sendText} onStop={chat.stop} streaming={chat.streaming} disabled={!model} hint={loadingModels ? 'Đang tải model…' : 'Chưa có model khả dụng — mở Model registry'} prefill={prefill} onPrefillUsed={() => setPrefill('')} />
+            <Composer onSend={sendText} onStop={chat.stop} streaming={chat.streaming} disabled={!model} hint={loadingModels ? 'Đang tải model…' : 'Chưa có model'} prefill={prefill} onPrefillUsed={() => setPrefill('')} />
           </>
         )}
       </main>
