@@ -36,3 +36,7 @@ body {
 .music-control { display:grid; width:36px; height:36px; place-items:center; border-radius:999px; color:var(--muted); }
 .music-control:hover { background:rgba(255,255,255,.08); color:var(--text); }
 @keyframes music-spin { to { transform:rotate(360deg); } }
+
+/* Netlify injects a fixed bottom-right badge on free projects: reserve room so it never covers controls. */
+body:has(#nl-badge-frame, iframe[title*='Netlify']) .composer-dock { padding-bottom: calc(60px + env(safe-area-inset-bottom)); }
+body:has(#nl-badge-frame, iframe[title*='Netlify']) .badge-pad { padding-bottom: 72px; }

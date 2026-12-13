@@ -1,5 +1,6 @@
 import { config } from '../config/index.js';
 import { HttpError, safeEqual } from '../util.js';
+import { hasSession } from '../auth.js';
 
 const buckets = new Map();
 setInterval(() => { const now = Date.now(); for (const [k, v] of buckets) if (v.reset < now) buckets.delete(k); }, 60_000).unref();
@@ -20,7 +21,7 @@ export function rateLimit(req, scope, limit = config.rateLimitPerMin) {
   if (++b.n > limit) throw new HttpError(429, 'rate_limited', 'Too many requests. Please wait a minute.');
 }
 
-const bearer = (req) => (req.headers.authorization || '').replace(/^Bearer\s+/i, '');
+export const bearer = (req) => (req.headers.authorization || '').replace(/^Bearer\s+/i, '');
 
 export function requireAccess(req) {
   if (!config.accessToken) return;
@@ -28,7 +29,10 @@ export function requireAccess(req) {
 }
 
 export function requireAdmin(req) {
-  if (!config.adminToken) throw new HttpError(503, 'admin_disabled', 'Set ADMIN_TOKEN on the server to enable the admin dashboard');
+  if (!config.adminToken) throw new HttpError(503, 'admin_token_missing', 'Set ADMIN_TOKEN on the server to enable the admin dashboard');
   rateLimit(req, 'admin', 60);
-  if (!safeEqual(bearer(req), config.adminToken)) throw new HttpError(401, 'unauthorized', 'Invalid admin token');
+  const given = bearer(req).trim();
+  if (given) {
+    if (!safeEqual(given, config.adminToken)) throw new HttpError(401, 'invalid_token', 'Invalid admin token');
+  } else if (!hasSession(req)) throw new HttpError(401, 'unauthorized', 'Admin login required');
 }

@@ -6,7 +6,7 @@ export interface ConversationStore { load(): Promise<Conv[]>; save(all: Conv[]):
 const KEY = 'duyanhgpt.conversations.v1';
 export const localStore: ConversationStore = {
   async load() { try { return JSON.parse(localStorage.getItem(KEY) || '[]'); } catch { return []; } },
-  async save(all) { try { localStorage.setItem(KEY, JSON.stringify(all.slice(0, 200))); } catch { /* quota */ } },
+  async save(all) { try { localStorage.setItem(KEY, JSON.stringify(all.slice(0, 200).map((c) => ({ ...c, messages: c.messages.map(({ image, ...m }) => (image ? { ...m, content: `${m.content}\n\n_(Ảnh không được lưu sau khi tải lại.)_` } : m)) })))); } catch { /* quota */ } },
 };
 
 export const kv = {

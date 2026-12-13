@@ -13,7 +13,7 @@ export default function SettingsPage({ settings: s, onChange, providers, freeOnl
   const [confirm, setConfirm] = useState(false);
   const set = <K extends keyof Settings>(k: K, v: Settings[K]) => onChange({ ...s, [k]: v });
   return (
-    <div className="scroll h-full">
+    <div className="scroll badge-pad h-full">
       <div className="mx-auto max-w-2xl space-y-4 p-4">
         <Card title="Hồ sơ & giao diện">
           <label className="block text-sm">Tên hiển thị

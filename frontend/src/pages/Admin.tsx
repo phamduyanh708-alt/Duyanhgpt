@@ -10,22 +10,35 @@ const Badge = ({ children, tone = 'mute' }: { children: React.ReactNode; tone?: 
 );
 
 export default function AdminPage() {
-  const [token, setToken] = useState(sessionStorage.getItem('duyanhgpt.admin') || '');
+  const [authed, setAuthed] = useState<boolean | null>(null);
   const [draft, setDraft] = useState('');
   const [models, setModels] = useState<AdminModel[]>([]); const [providers, setProviders] = useState<ProviderStatus[]>([]);
-  const [err, setErr] = useState(''); const [busy, setBusy] = useState<string | null>(null); const [loaded, setLoaded] = useState(false);
+  const [err, setErr] = useState(''); const [busy, setBusy] = useState<string | null>(null); 
   const [q, setQ] = useState(''); const [fp, setFp] = useState(''); const [ff, setFf] = useState(''); const [fa, setFa] = useState(''); const [fv, setFv] = useState('');
   const [open, setOpen] = useState<Record<string, boolean>>({}); const [exp, setExp] = useState<string | null>(null);
 
-  const load = useCallback(async (t = token) => {
-    try { const r = await admin.list(t); setModels(r.models); setProviders(r.providers); setErr(''); setLoaded(true); }
-    catch (e) { setLoaded(false); if (e instanceof ApiError && e.status === 401) { sessionStorage.removeItem('duyanhgpt.admin'); setToken(''); } setErr(e instanceof Error ? e.message : 'Error'); }
-  }, [token]);
-  useEffect(() => { if (token) load(token); }, [token, load]);
+  const fail = (e: unknown) => {
+    const code = e instanceof ApiError ? e.code : '';
+    if (code === 'admin_token_missing') { setAuthed(false); setErr('Máy chủ chưa đọc được ADMIN_TOKEN. Trên Netlify, kiểm tra biến có scope Functions, có giá trị cho Production, rồi deploy lại.'); }
+    else if (code === 'invalid_token') { setAuthed(false); setErr('ADMIN_TOKEN không đúng.'); }
+    else if (code === 'unauthorized') { setAuthed(false); setErr('Chưa đăng nhập hoặc phiên đã hết hạn.'); }
+    else setErr(e instanceof Error ? e.message : 'Error');
+  };
+  const load = useCallback(async () => {
+    const r = await admin.list(); setModels(r.models); setProviders(r.providers); setErr(''); setAuthed(true);
+  }, []);
+  useEffect(() => {
+    sessionStorage.removeItem('duyanhgpt.admin'); // drop the raw token stored by older versions
+    load().catch((e) => { setAuthed(false); if (!(e instanceof ApiError && e.code === 'unauthorized')) fail(e); });
+  }, [load]);
+  const login = async (e: React.FormEvent) => {
+    e.preventDefault(); setErr(''); setBusy('login');
+    try { await admin.login(draft.trim()); setDraft(''); await load(); } catch (x) { fail(x); } finally { setBusy(null); }
+  };
 
   const act = async (id: string, f: () => Promise<unknown>) => {
     setBusy(id); setErr('');
-    try { await f(); await load(); } catch (e) { setErr(e instanceof Error ? e.message : 'Error'); } finally { setBusy(null); }
+    try { await f(); await load(); } catch (e) { fail(e); } finally { setBusy(null); }
   };
 
   const shown = useMemo(() => models.filter((m) =>
@@ -33,15 +46,16 @@ export default function AdminPage() {
     (!ff || m.free_tier_status === ff) && (!fa || m.availability === fa) && (!fv || (fv === 'approved' ? m.approved : !m.approved))), [models, q, fp, ff, fa, fv]);
   const groups = useMemo(() => { const g = new Map<string, AdminModel[]>(); shown.forEach((m) => g.set(m.provider_id, [...(g.get(m.provider_id) || []), m])); return [...g.entries()]; }, [shown]);
 
-  if (!token || !loaded && !models.length && err) {
+  if (authed === null) return <div className="grid h-full place-items-center"><Loader2 className="animate-spin" /></div>;
+  if (!authed) {
     return (
       <div className="grid h-full place-items-center p-4">
-        <form className="glass w-full max-w-sm space-y-3 rounded-2xl p-5" onSubmit={(e) => { e.preventDefault(); sessionStorage.setItem('duyanhgpt.admin', draft); setToken(draft); }}>
+        <form className="glass w-full max-w-sm space-y-3 rounded-2xl p-5" onSubmit={login}>
           <h1 className="text-lg font-bold">Model registry</h1>
           <p className="text-sm text-muted">Nhập ADMIN_TOKEN của máy chủ để quản lý model.</p>
           <input type="password" value={draft} onChange={(e) => setDraft(e.target.value)} placeholder="Admin token" className="glass focus-glass w-full rounded-xl bg-transparent px-3 py-2 outline-none" />
           {err && <p className="text-sm text-brand">{err}</p>}
-          <button className="btn-brand w-full rounded-xl py-2.5 font-semibold" disabled={!draft}>Vào dashboard</button>
+          <button className="btn-brand w-full rounded-xl py-2.5 font-semibold" disabled={!draft.trim() || !!busy}>Vào dashboard</button>
         </form>
       </div>
     );
@@ -51,11 +65,11 @@ export default function AdminPage() {
   const setPricing = (m: AdminModel, v: string) => {
     if (!v) return;
     if (v === 'FREE' && !window.confirm('Chỉ xác nhận mức giá 0₫ khi có thông tin chính thức từ nhà cung cấp. Tiếp tục?')) return;
-    act(m.provider_id + m.model_id, () => admin.pricing(token, m, v === '__clear' ? null : v, v === '__clear' ? undefined : 'Verified by admin'));
+    act(m.provider_id + m.model_id, () => admin.pricing(m, v === '__clear' ? null : v, v === '__clear' ? undefined : 'Verified by admin'));
   };
 
   return (
-    <div className="scroll h-full">
+    <div className="scroll badge-pad h-full">
       <div className="mx-auto max-w-4xl space-y-4 p-4">
         <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
           {[['Models', models.length], ['Model catalog', models.length], ['Approved', count((m) => m.approved)], ['Serving now', count((m) => m.servable.ok)]].map(([l, n]) => (
@@ -63,8 +77,9 @@ export default function AdminPage() {
           ))}
         </div>
         <div className="flex flex-wrap gap-2">
-          <button className="btn-brand flex items-center gap-2 rounded-xl px-3 py-2 text-sm font-semibold" disabled={!!busy} onClick={() => act('refresh', () => admin.refresh(token))}>{busy === 'refresh' ? <Loader2 size={16} className="animate-spin" /> : <RefreshCw size={16} />} Discover & refresh</button>
-          <button className="glass flex items-center gap-2 rounded-xl px-3 py-2 text-sm font-semibold" disabled={!!busy} onClick={() => act('bulk', () => admin.approveFree(token))}>{busy === 'bulk' ? <Loader2 size={16} className="animate-spin" /> : <CheckCircle2 size={16} />} Approve & test 10 models đã xác minh</button>
+          <button className="btn-brand flex items-center gap-2 rounded-xl px-3 py-2 text-sm font-semibold" disabled={!!busy} onClick={() => act('refresh', () => admin.refresh())}>{busy === 'refresh' ? <Loader2 size={16} className="animate-spin" /> : <RefreshCw size={16} />} Discover & refresh</button>
+          <button className="glass flex items-center gap-2 rounded-xl px-3 py-2 text-sm font-semibold" disabled={!!busy} onClick={() => act('bulk', () => admin.approveFree())}>{busy === 'bulk' ? <Loader2 size={16} className="animate-spin" /> : <CheckCircle2 size={16} />} Approve & test 10 models đã xác minh</button>
+          <button className="glass rounded-xl px-3 py-2 text-sm" onClick={() => { admin.logout().finally(() => setAuthed(false)); }}>Đăng xuất</button>
         </div>
         {err && <p className="glass rounded-xl px-3 py-2 text-sm text-brand">{err}</p>}
 
@@ -102,8 +117,8 @@ export default function AdminPage() {
                         </div>
                       </button>
                       <div className="flex shrink-0 flex-col items-end gap-1.5">
-                        <button disabled={!!busy} onClick={() => act(id, () => admin.approve(token, m, !m.approved))} className={`rounded-lg px-3 py-1.5 text-xs font-semibold ${m.approved ? 'glass' : 'btn-brand'}`}>{spin ? <Loader2 size={14} className="animate-spin" /> : m.approved ? 'Revoke' : 'Approve + test'}</button>
-                        <button disabled={!!busy} onClick={() => act(id, () => admin.test(token, m))} className="glass rounded-lg px-3 py-1.5 text-xs">Test</button>
+                        <button disabled={!!busy} onClick={() => act(id, () => admin.approve(m, !m.approved))} className={`rounded-lg px-3 py-1.5 text-xs font-semibold ${m.approved ? 'glass' : 'btn-brand'}`}>{spin ? <Loader2 size={14} className="animate-spin" /> : m.approved ? 'Revoke' : 'Approve + test'}</button>
+                        <button disabled={!!busy} onClick={() => act(id, () => admin.test(m))} className="glass rounded-lg px-3 py-1.5 text-xs">Test</button>
                       </div>
                     </div>
                     {exp === id && (

@@ -17,7 +17,7 @@ export function publicModels() {
 }
 
 export function health() {
-  return { ok: true, free_only: config.freeOnly, auth_required: !!config.accessToken, providers_configured: configuredProviders().length };
+  return { ok: true, free_only: config.freeOnly, auth_required: !!config.accessToken, admin_configured: !!config.adminToken, providers_configured: configuredProviders().length };
 }
 
 export function providerStatus(admin = false) {

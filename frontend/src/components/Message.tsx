@@ -22,18 +22,24 @@ function Message({ msg, isLast, streaming, onRegenerate }: Props) {
         {msg.content ? (
           <div className="md break-words text-[15px]"><ReactMarkdown remarkPlugins={[remarkGfm]} rehypePlugins={[rehypeHighlight]}>{msg.content}</ReactMarkdown></div>
         ) : busy ? <div className="dots py-3" aria-label="Đang trả lời"><span /><span /><span /></div> : null}
+        {msg.image && (
+          <div className="mt-2">
+            <img src={msg.image} alt="Ảnh tạo bởi Nano Banana" className="max-w-full rounded-2xl" />
+            <a href={msg.image} download={`nano-banana-${msg.id}.${msg.image.includes('image/jpeg') ? 'jpg' : 'png'}`} className="mt-1 inline-block text-sm font-semibold text-brand2">Tải ảnh</a>
+          </div>
+        )}
         {msg.error && (
           <div className="glass mt-2 flex items-start gap-2 rounded-xl px-3 py-2 text-sm">
             <AlertTriangle size={16} className="mt-0.5 shrink-0 text-brand" />
             <div className="flex-1"><p>{msg.error}</p>
-              <button onClick={onRegenerate} className="mt-1 flex items-center gap-1 font-semibold text-brand2"><RefreshCw size={14} /> Thử lại</button>
+              {msg.kind !== 'image' && <button onClick={onRegenerate} className="mt-1 flex items-center gap-1 font-semibold text-brand2"><RefreshCw size={14} /> Thử lại</button>}
             </div>
           </div>
         )}
         {!busy && msg.content && (
           <div className="mt-1 flex items-center gap-1 text-muted">
             <button onClick={copy} className="flex items-center gap-1 rounded-lg p-1.5 text-xs hover:text-ink" aria-label="Sao chép">{copied ? <Check size={15} /> : <Copy size={15} />}{copied ? 'Đã chép' : ''}</button>
-            {isLast && <button onClick={onRegenerate} className="rounded-lg p-1.5 hover:text-ink" aria-label="Tạo lại câu trả lời"><RefreshCw size={15} /></button>}
+            {isLast && msg.kind !== 'image' && <button onClick={onRegenerate} className="rounded-lg p-1.5 hover:text-ink" aria-label="Tạo lại câu trả lời"><RefreshCw size={15} /></button>}
             {msg.model && <span className="ml-1 truncate text-xs">{msg.model}</span>}
           </div>
         )}

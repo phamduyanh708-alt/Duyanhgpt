@@ -1,5 +1,5 @@
 import { useCallback, useRef, useState } from 'react';
-import { ApiError, streamChat } from '../services/api';
+import { ApiError, generateImage, streamChat } from '../services/api';
 import type { Conv, Msg, ModelInfo, Settings } from '../types';
 import { uid } from '../utils/format';
 
@@ -35,6 +35,18 @@ export function useChat({ patch, model, settings, token, onAuthError }: Opts) {
     return run(conv.id, [...conv.messages, user]);
   }, [patch, run]);
 
+  const createImage = useCallback(async (conv: Conv, prompt: string) => {
+    const user: Msg = { id: uid(), role: 'user', content: prompt };
+    const aid = uid();
+    const draft: Msg = { id: aid, role: 'assistant', content: '', model: 'Nano Banana', kind: 'image' };
+    patch(conv.id, (c) => ({ ...c, title: c.messages.length ? c.title : prompt.slice(0, 42), messages: [...c.messages, user, draft], updatedAt: Date.now() }));
+    const set = (x: Partial<Msg>) => patch(conv.id, (c) => ({ ...c, messages: c.messages.map((m) => (m.id === aid ? { ...m, ...x } : m)) }));
+    setStreaming(true);
+    try { const r = await generateImage(prompt, token); set({ image: r.image, content: r.text || '🍌 Ảnh đã tạo' }); }
+    catch (e) { if (e instanceof ApiError && e.status === 401) onAuthError(); set({ error: e instanceof Error ? e.message : 'Đã xảy ra lỗi' }); }
+    finally { setStreaming(false); }
+  }, [patch, token, onAuthError]);
+
   const regenerate = useCallback((conv: Conv) => {
     const msgs = [...conv.messages];
     while (msgs.length && msgs[msgs.length - 1].role === 'assistant') msgs.pop();
@@ -42,5 +54,5 @@ export function useChat({ patch, model, settings, token, onAuthError }: Opts) {
   }, [run]);
 
   const stop = useCallback(() => ac.current?.abort(), []);
-  return { streaming, send, regenerate, stop };
+  return { streaming, send, createImage, regenerate, stop };
 }

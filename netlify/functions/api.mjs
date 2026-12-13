@@ -1,15 +1,17 @@
 import { getStore } from '@netlify/blobs';
 import { config } from '../../backend/src/config/index.js';
-import { HttpError, safeEqual, redact } from '../../backend/src/util.js';
+import { HttpError, redact } from '../../backend/src/util.js';
 import { rateLimit, requireAccess, requireAdmin } from '../../backend/src/middleware/index.js';
+import { session, isSessionRoute } from '../../backend/src/auth.js';
+import { imageRoute } from '../../backend/src/routes/image.js';
 import * as registry from '../../backend/src/services/registry.js';
 import { chatResponse } from '../../backend/src/routes/chat.js';
 import { adminRoutes } from '../../backend/src/routes/admin.js';
 import { health, providerStatus, publicModels } from '../../backend/src/routes/models.js';
 
-const store = () => getStore('duyanhgpt-registry');
-const json = (status, value) => new Response(JSON.stringify(value), {
-  status, headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store', 'x-content-type-options': 'nosniff' },
+registry.disableFileStorage();
+const json = (status, value, extra = {}) => new Response(JSON.stringify(value), {
+  status, headers: { ...extra, 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store', 'x-content-type-options': 'nosniff' },
 });
 
 export default async (request, context) => {
@@ -27,36 +29,51 @@ export default async (request, context) => {
     }});
     if (!routePath.startsWith('/api/')) return json(404, { error: { code: 'not_found', message: 'Unknown endpoint' } });
 
-    // Restore shared state for each isolated serverless invocation.
-    const snapshot = await (await store()).get('state', { type: 'json' });
-    if (snapshot) registry.importState(snapshot); else registry.load();
-
     if (route === 'GET /api/health') return json(200, health());
-    if (routePath.startsWith('/api/admin/')) {
-      requireAdmin(req);
+    if (route === 'POST /api/image') return json(200, await imageRoute(req, await readJson(request)));
+    if (isSessionRoute(route)) {
+      const s = session(route, req, await readJson(request), true);
+      return json(200, s.body, { 'set-cookie': s.cookie });
+    }
+    // Authenticate before touching storage.
+    const isAdmin = routePath.startsWith('/api/admin/');
+    if (isAdmin) requireAdmin(req);
+    else { rateLimit(req, 'api'); requireAccess(req); }
+
+    // Restore shared state for each isolated serverless invocation.
+    let blobs, snapshot;
+    try {
+      blobs = getStore({ name: 'duyanhgpt-registry', consistency: 'strong' });
+      snapshot = await blobs.get('state', { type: 'json' });
+    } catch (e) {
+      console.error('Blobs read failed:', redact(e?.message));
+      throw new HttpError(500, 'storage_error', 'Netlify Blobs is unavailable');
+    }
+    registry.importState(snapshot);
+    const before = JSON.stringify(registry.exportState());
+    const save = async () => {
+      const after = JSON.stringify(registry.exportState());
+      if (after !== before) await blobs.set('state', after);
+    };
+
+    if (isAdmin) {
       const handler = adminRoutes[route];
       if (!handler) throw new HttpError(404, 'not_found', 'Unknown endpoint');
-      const body = request.method === 'POST' ? await readJson(request) : {};
-      const result = await handler(body);
-      await (await store()).set('state', JSON.stringify(registry.exportState()));
+      const result = await handler(request.method === 'POST' ? await readJson(request) : {});
+      await save();
       return json(200, result);
     }
-    rateLimit(req, 'api');
-    requireAccess(req);
     if (route === 'GET /api/models') return json(200, { free_only: config.freeOnly, models: publicModels() });
     if (route === 'GET /api/providers') return json(200, { providers: providerStatus(false) });
     if (route === 'POST /api/chat') {
-      const body = await readJson(request);
-      const response = await chatResponse(body, request.signal);
-      // Persist any registry state changes made during preflight (e.g. unavailable model).
-      await (await store()).set('state', JSON.stringify(registry.exportState()));
-      return response;
+      try { return await chatResponse(await readJson(request), request.signal); }
+      finally { await save(); }
     }
     throw new HttpError(404, 'not_found', 'Unknown endpoint');
   } catch (error) {
     const status = error instanceof HttpError ? error.status : 500;
     if (!(error instanceof HttpError)) console.error('Netlify API error:', redact(error?.stack || error));
-    return json(status, { error: { code: error.code || 'internal_error', message: error instanceof HttpError ? error.message : 'Internal server error' } });
+    return json(status, { error: { code: error.code || 'internal_error', message: error instanceof HttpError ? error.message : 'Netlify Function failure' } });
   }
 };
 

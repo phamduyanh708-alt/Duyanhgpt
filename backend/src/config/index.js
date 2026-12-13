@@ -16,7 +16,8 @@ const num = (v, d) => (Number.isFinite(Number(v)) && v !== undefined && v !== ''
 export const config = {
   port: num(e.PORT, 8787),
   freeOnly: (e.FREE_ONLY ?? 'true').toLowerCase() !== 'false',
-  adminToken: e.ADMIN_TOKEN || '',
+  // Read at request time so Netlify runtime variables are always honoured.
+  get adminToken() { return String(process.env.ADMIN_TOKEN || globalThis.Netlify?.env?.get('ADMIN_TOKEN') || '').trim(); },
   accessToken: e.APP_ACCESS_TOKEN || '',
   corsOrigin: e.CORS_ORIGIN || '',
   trustProxy: (e.TRUST_PROXY || 'false') === 'true',

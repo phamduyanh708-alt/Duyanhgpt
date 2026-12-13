@@ -75,7 +75,7 @@ export default function App() {
 
   const newConv = (): Conv => { const c: Conv = { id: uid(), title: 'Cuộc trò chuyện mới', messages: [], updatedAt: Date.now(), model: null }; setConvs((a) => [c, ...a]); setActiveId(c.id); return c; };
   const go = (v: View) => { setView(v); setDrawer(false); };
-  const sendText = (t: string) => { chat.send(conv ?? newConv(), t); };
+  const sendText = (t: string, image: boolean) => { if (image) chat.createImage(conv ?? newConv(), t); else chat.send(conv ?? newConv(), t); };
 
   if (needGate) return <AccessGate error={gateErr} onSubmit={(t) => { kv.set('access', t); setToken(t); setGateErr(''); }} />;
 

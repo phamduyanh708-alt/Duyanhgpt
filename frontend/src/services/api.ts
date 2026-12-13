@@ -5,26 +5,37 @@ export class ApiError extends Error { constructor(msg: string, public code?: str
 
 const auth = (t?: string) => ({ 'content-type': 'application/json', ...(t ? { authorization: `Bearer ${t}` } : {}) });
 
+// Kept in memory only (for split-origin setups); same-origin sessions use an HttpOnly cookie.
+let adminBearer: string | undefined;
+
 async function call<T>(path: string, token?: string, body?: unknown): Promise<T> {
   let res: Response;
   try { res = await fetch(BASE + path, { method: body ? 'POST' : 'GET', headers: auth(token), body: body ? JSON.stringify(body) : undefined }); }
   catch { throw new ApiError('Cannot reach the server. Check your connection.', 'network'); }
-  const data = await res.json().catch(() => ({}));
-  if (!res.ok) throw new ApiError(data?.error?.message || `HTTP ${res.status}`, data?.error?.code, res.status);
+  const data = await res.json().catch(() => null);
+  if (!res.ok || !data) throw new ApiError(data?.error?.message || `Lỗi Netlify Function (HTTP ${res.status})`, data?.error?.code || 'function_failure', res.status);
   return data as T;
 }
 
 export const getHealth = () => call<{ ok: boolean; free_only: boolean; auth_required: boolean; providers_configured: number }>('/api/health');
 export const getModels = (t?: string) => call<{ free_only: boolean; models: ModelInfo[] }>('/api/models', t);
 export const getProviders = (t?: string) => call<{ providers: ProviderStatus[] }>('/api/providers', t);
+const adm = <T = unknown>(path: string, body?: unknown) => call<T>('/api/admin/' + path, adminBearer, body);
 export const admin = {
-  list: (t: string) => call<{ models: AdminModel[]; providers: ProviderStatus[] }>('/api/admin/models', t),
-  refresh: (t: string, provider_id?: string) => call('/api/admin/refresh', t, { provider_id }),
-  approve: (t: string, m: AdminModel, approved: boolean) => call('/api/admin/model/approve', t, { provider_id: m.provider_id, model_id: m.model_id, approved }),
-  test: (t: string, m: AdminModel) => call('/api/admin/model/test', t, { provider_id: m.provider_id, model_id: m.model_id }),
-  pricing: (t: string, m: AdminModel, status: string | null, note?: string) => call('/api/admin/model/pricing', t, { provider_id: m.provider_id, model_id: m.model_id, status, note }),
-  approveFree: (t: string, provider_id?: string) => call<{ processed: number }>('/api/admin/approve-free', t, { provider_id, limit: 10 }),
+  login: async (token: string) => {
+    await call('/api/admin/login', undefined, { token });
+    adminBearer = /^[\x21-\x7e]+$/.test(token) ? token : undefined;
+  },
+  logout: async () => { adminBearer = undefined; await call('/api/admin/logout', undefined, {}); },
+  list: () => adm<{ models: AdminModel[]; providers: ProviderStatus[] }>('models'),
+  refresh: (provider_id?: string) => adm('refresh', { provider_id }),
+  approve: (m: AdminModel, approved: boolean) => adm('model/approve', { provider_id: m.provider_id, model_id: m.model_id, approved }),
+  test: (m: AdminModel) => adm('model/test', { provider_id: m.provider_id, model_id: m.model_id }),
+  pricing: (m: AdminModel, status: string | null, note?: string) => adm('model/pricing', { provider_id: m.provider_id, model_id: m.model_id, status, note }),
+  approveFree: (provider_id?: string) => adm<{ processed: number }>('approve-free', { provider_id, limit: 10 }),
 };
+
+export const generateImage = (prompt: string, token?: string) => call<{ image: string; text: string }>('/api/image', token, { prompt });
 
 export interface ChatBody { provider_id: string; model_id: string; messages: { role: string; content: string }[]; temperature: number; max_tokens: number; system: string }
 

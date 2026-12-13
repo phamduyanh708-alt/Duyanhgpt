@@ -17,7 +17,11 @@ export function importState(snapshot) {
   state.models ||= {}; state.providers ||= {};
 }
 export function exportState() { return JSON.parse(JSON.stringify(state)); }
+let fileStorage = true;
+// Serverless filesystems are read-only; the adapter persists exportState() itself.
+export function disableFileStorage() { fileStorage = false; }
 function persist() {
+  if (!fileStorage) return;
   fs.mkdirSync(config.dataDir, { recursive: true });
   const tmp = FILE() + '.tmp';
   fs.writeFileSync(tmp, JSON.stringify(state, null, 1));

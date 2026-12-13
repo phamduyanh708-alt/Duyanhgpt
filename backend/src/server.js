@@ -6,6 +6,8 @@ import { HttpError, json, readBody, redact } from './util.js';
 import { rateLimit, requireAccess, requireAdmin } from './middleware/index.js';
 import * as registry from './services/registry.js';
 import { startScheduler } from './services/discovery.js';
+import { session, isSessionRoute } from './auth.js';
+import { imageRoute } from './routes/image.js';
 import { chat } from './routes/chat.js';
 import { adminRoutes } from './routes/admin.js';
 import { health, providerStatus, publicModels } from './routes/models.js';
@@ -43,6 +45,11 @@ export const server = http.createServer(async (req, res) => {
     if (!url.pathname.startsWith('/api/')) return serveStatic(req, res);
 
     if (route === 'GET /api/health') return json(res, 200, health());
+    if (route === 'POST /api/image') return json(res, 200, await imageRoute(req, await readBody(req, config.maxBodyBytes)));
+    if (isSessionRoute(route)) {
+      const s = session(route, req, await readBody(req, config.maxBodyBytes), req.headers['x-forwarded-proto'] === 'https');
+      return json(res, 200, s.body, { 'set-cookie': s.cookie });
+    }
     if (url.pathname.startsWith('/api/admin/')) {
       requireAdmin(req);
       const h = adminRoutes[route];
