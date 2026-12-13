@@ -2,6 +2,7 @@ import { config } from '../config/index.js';
 import { getProvider } from '../config/providers.js';
 import { fetchT, headers } from '../providers/openaiCompatible.js';
 import * as registry from './registry.js';
+import { generate } from './image.js';
 
 const rateHeaders = (res) => {
   const out = {};
@@ -45,14 +46,18 @@ export async function testModel(r) {
   const t0 = Date.now(); const at = new Date().toISOString();
   let out;
   try {
-    out = await probeStream(p, r);
-    if (!out.ok && [400, 404, 422].includes(out.http)) {
+    out = r.kind === 'image'
+      ? await generate(r, 'a small red dot').then(() => ({ ok: true, http: 200 }), (e) => ({ ok: false, http: e.upstream || 0, err: e.upstream ? '' : e.code }))
+      : await probeStream(p, r);
+    if (r.kind !== 'image' && !out.ok && [400, 404, 422].includes(out.http)) {
       const plain = await probePlain(p, r);
       if (plain.ok) out = plain;
     }
   } catch (e) {
     out = { ok: false, http: 0, err: e?.name === 'TimeoutError' || /timeout|abort/i.test(String(e)) ? 'timeout' : 'network_error', rate: {} };
   }
+  // A rate limit says nothing about a model that already passed.
+  if (out.http === 429 && r.test?.status === 'pass') return { skipped: false, test: r.test };
   const test = out.ok
     ? { status: 'pass', at, latency_ms: Date.now() - t0, streaming: !!out.streaming }
     : { status: 'fail', at, latency_ms: Date.now() - t0, http: out.http, error: out.err || (out.http ? `http_${out.http}` : 'no_valid_response') };

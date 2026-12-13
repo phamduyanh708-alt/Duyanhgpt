@@ -4,6 +4,7 @@ import { listModels, normalize } from '../providers/openaiCompatible.js';
 import { redact, sleep } from '../util.js';
 import * as registry from './registry.js';
 import { testModel } from './tester.js';
+import { seedCatalog } from './catalog.js';
 
 let running = false;
 
@@ -68,7 +69,8 @@ export async function refreshAll({ providerId, retest = config.retestOnRefresh }
   try {
     const providers = configuredProviders().filter((p) => !providerId || p.id === providerId);
     const results = [];
-    for (const p of providers) results.push(await refreshProvider(p));
+    results.push(...await Promise.all(providers.map(refreshProvider)));
+    seedCatalog();
     if (retest) {
       for (const r of registry.all().filter((m) => m.approved && (!providerId || m.provider_id === providerId))) {
         await testModel(r); await sleep(300);

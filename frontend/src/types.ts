@@ -11,7 +11,7 @@ export interface ModelInfo {
 export interface Settings { temperature: number; maxTokens: number; systemPrompt: string; theme: 'dark' | 'light'; profileName: string }
 export interface ProviderStatus { id: string; name: string; configured: boolean; host: string; pricing_verifiable: boolean; key_hint?: string | null; last_discovery: { at: string; ok: boolean; error: string | null; count?: number } | null }
 export interface AdminModel extends ModelInfo {
-  approved: boolean; availability: 'available' | 'unavailable' | 'deprecated'; pricing_source: 'api' | 'admin' | 'none';
+  kind: 'chat' | 'image'; approved: boolean; availability: 'available' | 'unavailable' | 'deprecated'; pricing_source: 'api' | 'admin' | 'none';
   test: { status: 'pass' | 'fail'; at: string; latency_ms?: number; error?: string } | null;
   override: { status: FreeStatus; note?: string } | null; servable: { ok: boolean; reason?: string };
   rate_limits?: Record<string, string>;

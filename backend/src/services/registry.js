@@ -34,8 +34,20 @@ export const all = () => Object.values(state.models);
 export const providerState = () => state.providers;
 export const setProviderState = (id, patch) => { state.providers[id] = { ...(state.providers[id] || {}), ...patch }; persist(); };
 
+export function ensure(provider_id, model_id, status) {
+  const r = state.models[k(provider_id, model_id)] ||= {
+    provider_id, model_id, display_name: model_id, description: '', context_length: null, approved: false, override: null, test: null,
+    misses: 0, availability: 'available', vision_support: null, tool_call_support: null, last_verified: null,
+    pricing_api: { status: 'UNKNOWN', input: null, output: null },
+  };
+  r.curated = true;
+  if (r.pricing_api.status === 'UNKNOWN') r.pricing_api = { ...r.pricing_api, status };
+  if (r.availability === 'deprecated') { r.availability = 'available'; r.misses = 0; }
+}
+
 /** Derive public fields from api metadata + admin override + test result. */
 export function derive(r) {
+  r.kind = /(image|imagen|nano-banana|flux|stable-diffusion)/i.test(r.model_id) ? 'image' : 'chat';
   const o = r.override;
   r.pricing_source = o ? 'admin' : r.pricing_api.status !== 'UNKNOWN' ? 'api' : 'none';
   r.free_tier_status = o ? o.status : r.pricing_api.status;
@@ -77,7 +89,7 @@ export function applyDiscovery(providerId, list, ok, error) {
       state.models[key] = derive(r);
     }
     for (const r of all()) {
-      if (r.provider_id !== providerId || seen.has(r.model_id)) continue;
+      if (r.provider_id !== providerId || seen.has(r.model_id) || r.curated) continue;
       r.misses = (r.misses || 0) + 1;
       r.availability = r.misses >= config.deprecateAfterMisses ? 'deprecated' : 'unavailable';
     }

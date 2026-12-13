@@ -41,6 +41,7 @@ export default function App() {
   const [gateErr, setGateErr] = useState('');
   const [health, setHealth] = useState<{ free_only: boolean; auth_required: boolean } | null>(null);
   const [models, setModels] = useState<ModelInfo[]>([]); const [loadingModels, setLoadingModels] = useState(true);
+  const [imageModels, setImageModels] = useState<ModelInfo[]>([]); const [imageId, setImageId] = useState('');
   const [providers, setProviders] = useState<ProviderStatus[]>([]);
   const [modelRef, setModelRef] = useState<ModelRef | null>(() => kv.get('model', null));
   const [prefill, setPrefill] = useState(''); const [fatal, setFatal] = useState('');
@@ -56,7 +57,7 @@ export default function App() {
       const h = await getHealth(); setHealth(h); setFatal('');
       if (h.auth_required && !token) return;
       const [m, p] = await Promise.all([getModels(token), getProviders(token)]);
-      setModels(m.models); setProviders(p.providers);
+      setModels(m.models); setImageModels(m.image_models || []); setProviders(p.providers);
     } catch (e) {
       if (e instanceof ApiError && e.status === 401) { kv.del('access'); setToken(''); setGateErr('Mã truy cập không đúng.'); }
       else setFatal(e instanceof Error ? e.message : 'Không kết nối được máy chủ');
@@ -75,7 +76,8 @@ export default function App() {
 
   const newConv = (): Conv => { const c: Conv = { id: uid(), title: 'Cuộc trò chuyện mới', messages: [], updatedAt: Date.now(), model: null }; setConvs((a) => [c, ...a]); setActiveId(c.id); return c; };
   const go = (v: View) => { setView(v); setDrawer(false); };
-  const sendText = (t: string, image: boolean) => { if (image) chat.createImage(conv ?? newConv(), t); else chat.send(conv ?? newConv(), t); };
+  const imageModel = imageModels.find((m) => `${m.provider_id}|${m.model_id}` === imageId) ?? imageModels[0];
+  const sendText = (t: string, image: boolean) => { if (image) { if (imageModel) chat.createImage(conv ?? newConv(), t, imageModel); } else chat.send(conv ?? newConv(), t); };
 
   if (needGate) return <AccessGate error={gateErr} onSubmit={(t) => { kv.set('access', t); setToken(t); setGateErr(''); }} />;
 
@@ -110,7 +112,7 @@ export default function App() {
                 </div>
               ) : <Welcome onPick={setPrefill} />}
             </div>
-            <Composer onSend={sendText} onStop={chat.stop} streaming={chat.streaming} disabled={!model} hint={loadingModels ? 'Đang tải model…' : 'Chưa có model'} prefill={prefill} onPrefillUsed={() => setPrefill('')} />
+            <Composer imageModels={imageModels} imageId={imageId} onImageModel={setImageId} onSend={sendText} onStop={chat.stop} streaming={chat.streaming} disabled={!model} hint={loadingModels ? 'Đang tải model…' : 'Chưa có model'} prefill={prefill} onPrefillUsed={() => setPrefill('')} />
           </>
         )}
       </main>

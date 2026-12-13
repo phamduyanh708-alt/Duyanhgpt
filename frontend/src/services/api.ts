@@ -18,9 +18,10 @@ async function call<T>(path: string, token?: string, body?: unknown): Promise<T>
 }
 
 export const getHealth = () => call<{ ok: boolean; free_only: boolean; auth_required: boolean; providers_configured: number }>('/api/health');
-export const getModels = (t?: string) => call<{ free_only: boolean; models: ModelInfo[] }>('/api/models', t);
+export const getModels = (t?: string) => call<{ free_only: boolean; models: ModelInfo[]; image_models?: ModelInfo[] }>('/api/models', t);
 export const getProviders = (t?: string) => call<{ providers: ProviderStatus[] }>('/api/providers', t);
-const adm = <T = unknown>(path: string, body?: unknown) => call<T>('/api/admin/' + path, adminBearer, body);
+type Result = { model: AdminModel; test: { skipped?: boolean; reason?: string; test?: { status: string; error?: string } } | null };
+const adm = <T = Result>(path: string, body?: unknown) => call<T>('/api/admin/' + path, adminBearer, body);
 export const admin = {
   login: async (token: string) => {
     await call('/api/admin/login', undefined, { token });
@@ -28,14 +29,14 @@ export const admin = {
   },
   logout: async () => { adminBearer = undefined; await call('/api/admin/logout', undefined, {}); },
   list: () => adm<{ models: AdminModel[]; providers: ProviderStatus[] }>('models'),
-  refresh: (provider_id?: string) => adm('refresh', { provider_id }),
+  refresh: (provider_id?: string) => adm('refresh', { provider_id, retest: false }),
   approve: (m: AdminModel, approved: boolean) => adm('model/approve', { provider_id: m.provider_id, model_id: m.model_id, approved }),
   test: (m: AdminModel) => adm('model/test', { provider_id: m.provider_id, model_id: m.model_id }),
   pricing: (m: AdminModel, status: string | null, note?: string) => adm('model/pricing', { provider_id: m.provider_id, model_id: m.model_id, status, note }),
   approveFree: (provider_id?: string) => adm<{ processed: number }>('approve-free', { provider_id, limit: 10 }),
 };
 
-export const generateImage = (prompt: string, token?: string) => call<{ image: string; text: string }>('/api/image', token, { prompt });
+export const generateImage = (prompt: string, m: ModelInfo, token?: string) => call<{ image: string; text: string }>('/api/image', token, { prompt, provider_id: m.provider_id, model_id: m.model_id });
 
 export interface ChatBody { provider_id: string; model_id: string; messages: { role: string; content: string }[]; temperature: number; max_tokens: number; system: string }
 

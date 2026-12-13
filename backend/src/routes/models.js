@@ -5,9 +5,9 @@ import * as registry from '../services/registry.js';
 const hint = (k) => (k ? `••••${k.slice(-4)}` : null);
 const names = () => Object.fromEntries(getProviders().map((p) => [p.id, p.name]));
 
-export function publicModels() {
+export function publicModels(kind = 'chat') {
   const n = names();
-  return registry.all().filter((r) => registry.servable(r).ok).map((r) => ({
+  return registry.all().filter((r) => r.kind === kind && registry.servable(r).ok).map((r) => ({
     provider_id: r.provider_id, provider_name: n[r.provider_id] || r.provider_id, model_id: r.model_id,
     display_name: r.display_name, description: r.description, capabilities: r.capabilities,
     context_length: r.context_length, input_price: r.input_price, output_price: r.output_price,

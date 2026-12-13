@@ -8,11 +8,13 @@ import * as registry from './services/registry.js';
 import { startScheduler } from './services/discovery.js';
 import { session, isSessionRoute } from './auth.js';
 import { imageRoute } from './routes/image.js';
+import { seedCatalog } from './services/catalog.js';
 import { chat } from './routes/chat.js';
 import { adminRoutes } from './routes/admin.js';
 import { health, providerStatus, publicModels } from './routes/models.js';
 
 registry.load();
+seedCatalog();
 
 const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.css': 'text/css', '.svg': 'image/svg+xml', '.json': 'application/json', '.png': 'image/png', '.ico': 'image/x-icon', '.woff2': 'font/woff2' };
 const root = path.resolve(config.frontendDir);
@@ -58,7 +60,7 @@ export const server = http.createServer(async (req, res) => {
       return json(res, 200, await h(body));
     }
     rateLimit(req, 'api'); requireAccess(req);
-    if (route === 'GET /api/models') return json(res, 200, { free_only: config.freeOnly, models: publicModels() });
+    if (route === 'GET /api/models') return json(res, 200, { free_only: config.freeOnly, models: publicModels(), image_models: publicModels('image') });
     if (route === 'GET /api/providers') return json(res, 200, { providers: providerStatus(false) });
     if (route === 'POST /api/chat') return await chat(req, res, await readBody(req, config.maxBodyBytes));
     throw new HttpError(404, 'not_found', 'Unknown endpoint');

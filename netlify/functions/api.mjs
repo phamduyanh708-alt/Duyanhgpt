@@ -4,6 +4,7 @@ import { HttpError, redact } from '../../backend/src/util.js';
 import { rateLimit, requireAccess, requireAdmin } from '../../backend/src/middleware/index.js';
 import { session, isSessionRoute } from '../../backend/src/auth.js';
 import { imageRoute } from '../../backend/src/routes/image.js';
+import { seedCatalog } from '../../backend/src/services/catalog.js';
 import * as registry from '../../backend/src/services/registry.js';
 import { chatResponse } from '../../backend/src/routes/chat.js';
 import { adminRoutes } from '../../backend/src/routes/admin.js';
@@ -30,7 +31,6 @@ export default async (request, context) => {
     if (!routePath.startsWith('/api/')) return json(404, { error: { code: 'not_found', message: 'Unknown endpoint' } });
 
     if (route === 'GET /api/health') return json(200, health());
-    if (route === 'POST /api/image') return json(200, await imageRoute(req, await readJson(request)));
     if (isSessionRoute(route)) {
       const s = session(route, req, await readJson(request), true);
       return json(200, s.body, { 'set-cookie': s.cookie });
@@ -51,6 +51,7 @@ export default async (request, context) => {
     }
     registry.importState(snapshot);
     const before = JSON.stringify(registry.exportState());
+    seedCatalog();
     const save = async () => {
       const after = JSON.stringify(registry.exportState());
       if (after !== before) await blobs.set('state', after);
@@ -63,7 +64,8 @@ export default async (request, context) => {
       await save();
       return json(200, result);
     }
-    if (route === 'GET /api/models') return json(200, { free_only: config.freeOnly, models: publicModels() });
+    if (route === 'POST /api/image') return json(200, await imageRoute(req, await readJson(request)));
+    if (route === 'GET /api/models') return json(200, { free_only: config.freeOnly, models: publicModels(), image_models: publicModels('image') });
     if (route === 'GET /api/providers') return json(200, { providers: providerStatus(false) });
     if (route === 'POST /api/chat') {
       try { return await chatResponse(await readJson(request), request.signal); }

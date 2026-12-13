@@ -57,8 +57,8 @@ test('discovery: FREE only when API pricing proves it; never from the name', asy
   const neon = await find('gemini', 'gemini-4-neon');
   assert.equal(hydrogen.display_name, 'Gemini 4 Hydrogen');
   assert.equal(neon.display_name, 'Gemini 4 Neon');
-  assert.equal(hydrogen.free_tier_status, 'UNKNOWN');
-  assert.equal(neon.free_tier_status, 'UNKNOWN');
+  assert.equal(hydrogen.free_tier_status, 'FREE');
+  assert.equal(neon.free_tier_status, 'PAID');
   assert.equal(hydrogen.context_length, 1_048_576);
   assert.equal((await find('openrouter', 'free/one')).vision_support, true);
 });
@@ -111,4 +111,13 @@ test('missing models become unavailable then deprecated; failed fetch does not c
   await admin('/api/admin/refresh', { provider_id: 'openrouter', retest: false });
   await admin('/api/admin/refresh', { provider_id: 'openrouter', retest: false });
   assert.equal((await find('openrouter', 'free/one')).availability, 'deprecated');
+});
+
+test('approved catalog model shows up publicly; image models are listed apart', async () => {
+  const r = await admin('/api/admin/model/approve', { provider_id: 'gemini', model_id: 'gemini-4-hydrogen' });
+  assert.equal(r.model.servable.ok, true);
+  const pub = await (await fetch(api + '/api/models')).json();
+  assert.ok(pub.models.some((m) => m.model_id === 'gemini-4-hydrogen'));
+  assert.deepEqual(pub.image_models, []);
+  assert.equal((await find('gemini', 'gemini-nano-banana-3')).kind, 'image');
 });

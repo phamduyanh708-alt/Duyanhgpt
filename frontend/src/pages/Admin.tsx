@@ -10,6 +10,7 @@ const Badge = ({ children, tone = 'mute' }: { children: React.ReactNode; tone?: 
 );
 
 export default function AdminPage() {
+  const [kind, setKind] = useState<'chat' | 'image'>('chat'); const [note, setNote] = useState('');
   const [authed, setAuthed] = useState<boolean | null>(null);
   const [draft, setDraft] = useState('');
   const [models, setModels] = useState<AdminModel[]>([]); const [providers, setProviders] = useState<ProviderStatus[]>([]);
@@ -41,9 +42,9 @@ export default function AdminPage() {
     try { await f(); await load(); } catch (e) { fail(e); } finally { setBusy(null); }
   };
 
-  const shown = useMemo(() => models.filter((m) =>
+  const shown = useMemo(() => models.filter((m) => m.kind === kind &&
     (!q || `${m.display_name} ${m.model_id}`.toLowerCase().includes(q.toLowerCase())) && (!fp || m.provider_id === fp) &&
-    (!ff || m.free_tier_status === ff) && (!fa || m.availability === fa) && (!fv || (fv === 'approved' ? m.approved : !m.approved))), [models, q, fp, ff, fa, fv]);
+    (!ff || m.free_tier_status === ff) && (!fa || m.availability === fa) && (!fv || (fv === 'approved' ? m.approved : !m.approved))), [models, kind, q, fp, ff, fa, fv]);
   const groups = useMemo(() => { const g = new Map<string, AdminModel[]>(); shown.forEach((m) => g.set(m.provider_id, [...(g.get(m.provider_id) || []), m])); return [...g.entries()]; }, [shown]);
 
   if (authed === null) return <div className="grid h-full place-items-center"><Loader2 className="animate-spin" /></div>;
@@ -60,6 +61,17 @@ export default function AdminPage() {
       </div>
     );
   }
+
+  const approve = (m: AdminModel) => act(m.provider_id + m.model_id, async () => {
+    setNote('');
+    let r = await admin.approve(m, !m.approved);
+    if (m.approved) return;
+    if (r.test?.skipped && r.model.free_tier_status === 'UNKNOWN' && window.confirm(`${m.model_id} chưa rõ giá. Bạn xác nhận key của bạn dùng model này miễn phí?`)) {
+      await admin.pricing(m, 'FREE', 'Verified by admin');
+      r = await admin.test(m);
+    }
+    setNote(r.model.servable.ok ? `✅ ${m.model_id} đã hiển thị trong chat` : `⚠️ ${m.model_id} chưa hiển thị: ${r.test?.test?.error || r.test?.reason || r.model.servable.reason}`);
+  });
 
   const count = (f: (m: AdminModel) => boolean) => models.filter(f).length;
   const setPricing = (m: AdminModel, v: string) => {
@@ -82,6 +94,11 @@ export default function AdminPage() {
           <button className="glass rounded-xl px-3 py-2 text-sm" onClick={() => { admin.logout().finally(() => setAuthed(false)); }}>Đăng xuất</button>
         </div>
         {err && <p className="glass rounded-xl px-3 py-2 text-sm text-brand">{err}</p>}
+        {note && <p className="glass break-words rounded-xl px-3 py-2 text-sm">{note}</p>}
+        {providers.filter((p) => !p.configured || p.last_discovery?.ok === false).map((p) => <p key={p.id} className="text-xs text-muted">{p.name}: {p.configured ? `quét lỗi (${p.last_discovery?.error})` : 'chưa có API key'}</p>)}
+        <div className="grid grid-cols-2 gap-2">
+          {(['chat', 'image'] as const).map((k) => <button key={k} onClick={() => setKind(k)} className={`rounded-xl py-2 text-sm font-semibold ${kind === k ? 'btn-brand' : 'glass'}`}>{k === 'chat' ? 'Model chat' : 'Model tạo ảnh'} ({count((m) => m.kind === k)})</button>)}
+        </div>
 
         <div className="grid grid-cols-2 gap-2 sm:grid-cols-5">
           <label className="glass focus-glass col-span-2 flex items-center gap-2 rounded-xl px-3 py-2 text-sm sm:col-span-1"><Search size={15} className="text-muted" /><input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search" className="w-full bg-transparent outline-none" /></label>
@@ -112,12 +129,13 @@ export default function AdminPage() {
                         <div className="mt-1.5 flex flex-wrap gap-1">
                           <Badge tone={m.availability === 'available' ? 'mute' : 'warn'}>{m.availability}</Badge>
                           <Badge tone={m.test?.status === 'pass' ? 'brand' : m.test ? 'warn' : 'mute'}>{m.test ? `test ${m.test.status}` : 'untested'}</Badge>
+                          <Badge tone={m.free_tier_status === 'FREE' ? 'brand' : 'warn'}>{m.free_tier_status}</Badge>
                           {m.approved && <Badge tone="brand">approved</Badge>}
                           {m.servable.ok && <Badge tone="brand">serving</Badge>}
                         </div>
                       </button>
                       <div className="flex shrink-0 flex-col items-end gap-1.5">
-                        <button disabled={!!busy} onClick={() => act(id, () => admin.approve(m, !m.approved))} className={`rounded-lg px-3 py-1.5 text-xs font-semibold ${m.approved ? 'glass' : 'btn-brand'}`}>{spin ? <Loader2 size={14} className="animate-spin" /> : m.approved ? 'Revoke' : 'Approve + test'}</button>
+                        <button disabled={!!busy} onClick={() => approve(m)} className={`rounded-lg px-3 py-1.5 text-xs font-semibold ${m.approved ? 'glass' : 'btn-brand'}`}>{spin ? <Loader2 size={14} className="animate-spin" /> : m.approved ? 'Revoke' : 'Approve + test'}</button>
                         <button disabled={!!busy} onClick={() => act(id, () => admin.test(m))} className="glass rounded-lg px-3 py-1.5 text-xs">Test</button>
                       </div>
                     </div>

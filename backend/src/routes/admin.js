@@ -43,9 +43,8 @@ export const adminRoutes = {
   // Bulk: approve + test models whose FREE status was verified from the provider API.
   'POST /api/admin/approve-free': async (b) => {
     const limit = Math.min(Math.max(Number(b.limit) || 10, 1), 25);
-    const todo = registry.all().filter((r) => !r.approved && r.free_tier_status === 'FREE' && r.pricing_source === 'api' && r.availability === 'available' && (!b.provider_id || r.provider_id === b.provider_id)).slice(0, limit);
-    const out = [];
-    for (const r of todo) { registry.update(r, { approved: true }); const t = await testModel(r); out.push({ model_id: r.model_id, passed: t.test?.status === 'pass' }); }
+    const todo = registry.all().filter((r) => !r.approved && r.free_tier_status === 'FREE' && r.pricing_source === 'api' && r.availability === 'available' && (!b.provider_id || r.provider_id === b.provider_id)).filter((r) => r.kind === 'chat').slice(0, limit);
+    const out = await Promise.all(todo.map(async (r) => { registry.update(r, { approved: true }); const t = await testModel(r); return { model_id: r.model_id, passed: t.test?.status === 'pass' }; }));
     return { processed: out.length, results: out };
   },
 };
