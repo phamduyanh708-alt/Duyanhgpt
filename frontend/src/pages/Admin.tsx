@@ -114,7 +114,6 @@ export default function AdminPage() {
                         {!m.servable.ok && <p className="flex items-center gap-1"><XCircle size={13} /> Not served: {m.servable.reason}</p>}
                         {m.rate_limits && <p className="break-all font-mono">{Object.entries(m.rate_limits).filter(([k]) => k !== 'at').map(([k, v]) => `${k}=${v}`).join('  ')}</p>}
                           <select className={sel} value="" onChange={(e) => setPricing(m, e.target.value)}><option value="">Set manually…</option><option value="FREE">Đã xác minh 0₫</option><option value="PAID">PAID</option><option value="UNKNOWN">UNKNOWN</option>{m.override && <option value="__clear">Clear manual override</option>}</select>
-                        </label>
                       </div>
                     )}
                   </div>
