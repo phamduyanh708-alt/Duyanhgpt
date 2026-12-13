@@ -7,7 +7,7 @@ API keys live only in server environment variables and never reach the browser.
 
 1. **Discover** – the server calls each configured provider's `GET /models` (on boot and every `REFRESH_HOURS`).
 2. **Classify pricing** – a model is `FREE` only when the provider API itself reports `0` prompt + completion price
-   (currently OpenRouter). Providers that don't publish pricing (DeepSeek, Gemini, Groq, OpenAI, custom) give `UNKNOWN`.
+   (currently OpenRouter). Providers that don't publish pricing (DeepSeek, Gemini, Groq, OpenAI, custom) give `UNKNOWN`. Gemini's documented `gemini-4-hydrogen` and `gemini-4-neon` IDs are also included in the admin catalog if Gemini is configured, even if `/models` omits them during rollout.
    Names such as `:free` are ignored. Negative/missing prices stay `UNKNOWN`.
 3. **Approve** – an admin approves a model in the dashboard; approval triggers a live streaming test.
 4. **Serve** – a model appears in the picker and is routable only if: approved + last test passed + available + (in FREE-ONLY) `FREE`.
@@ -16,8 +16,7 @@ API keys live only in server environment variables and never reach the browser.
    (a failed discovery call never counts). Approved models are re-tested on each refresh; rate-limit headers are recorded.
 
 FREE-ONLY mode (`FREE_ONLY=true`, default) never sends a request, not even a test, to a model that is not verified `FREE`.
-For a provider with a documented free tier but no pricing API (e.g. Gemini), an admin can use **Pricing → Verified FREE** on
-a model; it is recorded as `FREE (admin)` and is your responsibility to keep accurate.
+For a provider with a documented free tier but no pricing API (e.g. Gemini), an admin can use **Pricing → Verified FREE** only after confirming that the specific model is free for this API project; it is recorded as `FREE (admin)` and is your responsibility to keep accurate. Gemini 4 Neon is paid according to Google's published pricing and must remain `PAID`; it will not be served while `FREE_ONLY=true`.
 
 ## Run on Android (Termux), no root
 
@@ -36,9 +35,9 @@ Dev mode: `npm run dev:backend` and `npm run dev:frontend` in two Termux session
 Tests (no network needed): `npm test`.
 
 
-## Deploy frontend on Netlify
+## Deploy full-stack on Netlify
 
-This repository includes `netlify.toml`. Import the repository in Netlify and use the detected settings: base directory `frontend`, build command `npm run build`, publish directory `dist`. Set the site environment variable `VITE_API_BASE` to the public URL of the separately deployed Node backend (no trailing slash). The backend must also allow the Netlify site origin in `CORS_ORIGIN`. Netlify hosts only the static frontend here; it does not run this Node backend from this configuration. Keep provider API keys and admin secrets only in the backend host environment variables, never in Netlify frontend variables.
+This repository includes `netlify.toml` and `netlify/functions/api.mjs`. Import the repository in Netlify with the repository root as the base directory, build command `npm run build`, and publish directory `frontend/dist`. The `/api/*` redirect routes requests to the Netlify Function. Configure `ADMIN_TOKEN`, optional `APP_ACCESS_TOKEN`, `GEMINI_API_KEY` (and other provider keys) as Netlify server environment variables. Do not use a `VITE_` prefix for secrets. The function persists the model registry in Netlify Blobs. Netlify Functions have execution/streaming limits; very long generations may need shorter outputs or a different backend host.
 
 ## Deploy (GitHub web on Android)
 

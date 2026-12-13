@@ -20,6 +20,7 @@ before(async () => {
     const u = new URL(req.url, 'http://x');
     if (u.pathname === '/or/models') { res.setHeader('content-type', 'application/json'); return res.end(JSON.stringify({ data: modelsOr })); }
     if (u.pathname === '/ds/models') { res.setHeader('content-type', 'application/json'); return res.end(JSON.stringify({ data: modelsDs })); }
+    if (u.pathname === '/gm/models') { res.setHeader('content-type', 'application/json'); return res.end(JSON.stringify({ data: [] })); }
     if (u.pathname.endsWith('/chat/completions')) {
       let b = ''; for await (const c of req) b += c; const j = JSON.parse(b); calls.push(j.model);
       res.writeHead(200, { 'content-type': 'text/event-stream', 'x-ratelimit-remaining-requests': '9' });
@@ -34,6 +35,7 @@ before(async () => {
   process.env.DATA_DIR = fs.mkdtempSync(path.join(os.tmpdir(), 'dag-'));
   process.env.OPENROUTER_BASE_URL = `${base}/or`; process.env.OPENROUTER_API_KEY = 'k1';
   process.env.DEEPSEEK_BASE_URL = `${base}/ds`; process.env.DEEPSEEK_API_KEY = 'k2';
+  process.env.GEMINI_BASE_URL = `${base}/gm`; process.env.GEMINI_API_KEY = 'kg';
   process.env.ADMIN_TOKEN = 'adm'; process.env.FREE_ONLY = 'true'; process.env.DEPRECATE_AFTER_MISSES = '3';
   const { server } = await import('../src/server.js');
   srv = server; await new Promise((r) => srv.listen(0, r));
@@ -51,6 +53,13 @@ test('discovery: FREE only when API pricing proves it; never from the name', asy
   assert.equal((await find('openrouter', 'router/auto')).free_tier_status, 'UNKNOWN');
   assert.equal((await find('openrouter', 'nopricing/x:free')).free_tier_status, 'UNKNOWN');
   assert.equal((await find('deepseek', 'deepseek-chat')).free_tier_status, 'UNKNOWN');
+  const hydrogen = await find('gemini', 'gemini-4-hydrogen');
+  const neon = await find('gemini', 'gemini-4-neon');
+  assert.equal(hydrogen.display_name, 'Gemini 4 Hydrogen');
+  assert.equal(neon.display_name, 'Gemini 4 Neon');
+  assert.equal(hydrogen.free_tier_status, 'UNKNOWN');
+  assert.equal(neon.free_tier_status, 'UNKNOWN');
+  assert.equal(hydrogen.context_length, 1_048_576);
   assert.equal((await find('openrouter', 'free/one')).vision_support, true);
 });
 

@@ -7,10 +7,46 @@ import { testModel } from './tester.js';
 
 let running = false;
 
+// Google documents both models as available through the Gemini API and its
+// OpenAI-compatible Chat Completions surface. Keep them in the admin catalog
+// even if the provider's /models listing omits them during staged rollouts.
+// Pricing deliberately remains UNKNOWN until verified for this API project.
+const GEMINI_CURATED_MODELS = [
+  {
+    model_id: 'gemini-4-hydrogen',
+    display_name: 'Gemini 4 Hydrogen',
+    description: 'Fast everyday coding and agentic workflows. Google documents text, image, audio and video input, tool use, and a 1M-token context window.',
+    context_length: 1_048_576,
+    pricing_api: { status: 'UNKNOWN', input: null, output: null },
+    vision_support: true,
+    tool_call_support: true,
+    expires: null,
+  },
+  {
+    model_id: 'gemini-4-neon',
+    display_name: 'Gemini 4 Neon',
+    description: 'Advanced coding, analytical reasoning, and multimodal workflows. Google documents a 1M-token context window and tool use.',
+    context_length: 1_048_576,
+    pricing_api: { status: 'UNKNOWN', input: null, output: null },
+    vision_support: true,
+    tool_call_support: true,
+    expires: null,
+  },
+];
+
+export function addCuratedProviderModels(providerId, list) {
+  if (providerId !== 'gemini') return list;
+  const byId = new Map(list.map((m) => [m.model_id, m]));
+  for (const model of GEMINI_CURATED_MODELS) {
+    if (!byId.has(model.model_id)) byId.set(model.model_id, { ...model });
+  }
+  return [...byId.values()];
+}
+
 export async function refreshProvider(p) {
   try {
     const raw = await listModels(p);
-    const list = raw.map((m) => normalize(p, m)).filter(Boolean);
+    const list = addCuratedProviderModels(p.id, raw.map((m) => normalize(p, m)).filter(Boolean));
     // Explicitly verified free-tier allowlist is an admin-owned policy, never inferred
     // from a provider name or from a model being open-weight.
     const allow = new Set((config.freeModelAllowlist.split(';').find((x) => x.split('=')[0] === p.id)?.split('=')[1] || '').split(',').map((x) => x.trim()).filter(Boolean));
