@@ -1,0 +1,46 @@
+import { useCallback, useRef, useState } from 'react';
+import { ApiError, streamChat } from '../services/api';
+import type { Conv, Msg, ModelInfo, Settings } from '../types';
+import { uid } from '../utils/format';
+
+interface Opts { patch: (id: string, f: (c: Conv) => Conv) => void; model: ModelInfo | null; settings: Settings; token?: string; onAuthError: () => void }
+
+export function useChat({ patch, model, settings, token, onAuthError }: Opts) {
+  const [streaming, setStreaming] = useState(false);
+  const ac = useRef<AbortController | null>(null);
+
+  const run = useCallback(async (convId: string, history: Msg[]) => {
+    if (!model) return;
+    const aid = uid();
+    const draft: Msg = { id: aid, role: 'assistant', content: '', model: model.display_name };
+    patch(convId, (c) => ({ ...c, messages: [...history, draft], updatedAt: Date.now(), model: { provider_id: model.provider_id, model_id: model.model_id } }));
+    const a = new AbortController(); ac.current = a; setStreaming(true);
+    const setMsg = (f: (m: Msg) => Msg) => patch(convId, (c) => ({ ...c, messages: c.messages.map((m) => (m.id === aid ? f(m) : m)) }));
+    try {
+      const ctx = history.filter((m) => !m.error && m.content).slice(-40).map((m) => ({ role: m.role, content: m.content }));
+      await streamChat(
+        { provider_id: model.provider_id, model_id: model.model_id, messages: ctx, temperature: settings.temperature, max_tokens: settings.maxTokens, system: settings.systemPrompt },
+        token, a.signal, (t) => setMsg((m) => ({ ...m, content: m.content + t })),
+      );
+    } catch (e) {
+      if (e instanceof ApiError && e.status === 401) onAuthError();
+      setMsg((m) => ({ ...m, error: e instanceof Error ? e.message : 'Đã xảy ra lỗi' }));
+    } finally { setStreaming(false); ac.current = null; }
+  }, [patch, model, settings, token, onAuthError]);
+
+  const send = useCallback((conv: Conv, text: string) => {
+    const user: Msg = { id: uid(), role: 'user', content: text };
+    const title = conv.messages.length ? conv.title : text.replace(/\s+/g, ' ').slice(0, 42);
+    patch(conv.id, (c) => ({ ...c, title }));
+    return run(conv.id, [...conv.messages, user]);
+  }, [patch, run]);
+
+  const regenerate = useCallback((conv: Conv) => {
+    const msgs = [...conv.messages];
+    while (msgs.length && msgs[msgs.length - 1].role === 'assistant') msgs.pop();
+    if (msgs.length) return run(conv.id, msgs);
+  }, [run]);
+
+  const stop = useCallback(() => ac.current?.abort(), []);
+  return { streaming, send, regenerate, stop };
+}

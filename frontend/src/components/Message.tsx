@@ -1,0 +1,44 @@
+import { memo, useState } from 'react';
+import ReactMarkdown from 'react-markdown';
+import remarkGfm from 'remark-gfm';
+import rehypeHighlight from 'rehype-highlight';
+import { AlertTriangle, Check, Copy, RefreshCw, Sparkles } from 'lucide-react';
+import type { Msg } from '../types';
+
+interface Props { msg: Msg; isLast: boolean; streaming: boolean; onRegenerate: () => void }
+
+function Message({ msg, isLast, streaming, onRegenerate }: Props) {
+  const [copied, setCopied] = useState(false);
+  const copy = async () => { try { await navigator.clipboard.writeText(msg.content); setCopied(true); setTimeout(() => setCopied(false), 1500); } catch { /* clipboard blocked */ } };
+
+  if (msg.role === 'user') {
+    return <div className="flex justify-end"><div className="max-w-[85%] whitespace-pre-wrap break-words rounded-2xl rounded-br-md px-4 py-2.5 text-[15px] btn-brand">{msg.content}</div></div>;
+  }
+  const busy = isLast && streaming;
+  return (
+    <div className="flex gap-3">
+      <div className="mt-1 grid h-8 w-8 shrink-0 place-items-center rounded-full btn-brand"><Sparkles size={16} /></div>
+      <div className="min-w-0 flex-1">
+        {msg.content ? (
+          <div className="md break-words text-[15px]"><ReactMarkdown remarkPlugins={[remarkGfm]} rehypePlugins={[rehypeHighlight]}>{msg.content}</ReactMarkdown></div>
+        ) : busy ? <div className="dots py-3" aria-label="Đang trả lời"><span /><span /><span /></div> : null}
+        {msg.error && (
+          <div className="glass mt-2 flex items-start gap-2 rounded-xl px-3 py-2 text-sm">
+            <AlertTriangle size={16} className="mt-0.5 shrink-0 text-brand" />
+            <div className="flex-1"><p>{msg.error}</p>
+              <button onClick={onRegenerate} className="mt-1 flex items-center gap-1 font-semibold text-brand2"><RefreshCw size={14} /> Thử lại</button>
+            </div>
+          </div>
+        )}
+        {!busy && msg.content && (
+          <div className="mt-1 flex items-center gap-1 text-muted">
+            <button onClick={copy} className="flex items-center gap-1 rounded-lg p-1.5 text-xs hover:text-ink" aria-label="Sao chép">{copied ? <Check size={15} /> : <Copy size={15} />}{copied ? 'Đã chép' : ''}</button>
+            {isLast && <button onClick={onRegenerate} className="rounded-lg p-1.5 hover:text-ink" aria-label="Tạo lại câu trả lời"><RefreshCw size={15} /></button>}
+            {msg.model && <span className="ml-1 truncate text-xs">{msg.model}</span>}
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
+export default memo(Message);
