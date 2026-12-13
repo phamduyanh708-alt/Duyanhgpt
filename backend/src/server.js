@@ -9,6 +9,7 @@ import { startScheduler } from './services/discovery.js';
 import { session, isSessionRoute } from './auth.js';
 import { imageRoute } from './routes/image.js';
 import { seedCatalog } from './services/catalog.js';
+import { videoRoute } from './routes/video.js';
 import * as keys from './services/keys.js';
 import { chat } from './routes/chat.js';
 import { adminRoutes } from './routes/admin.js';
@@ -49,6 +50,7 @@ export const server = http.createServer(async (req, res) => {
     if (!url.pathname.startsWith('/api/')) return serveStatic(req, res);
 
     if (route === 'GET /api/health') return json(res, 200, health());
+    if (route === 'POST /api/video') return json(res, 200, await videoRoute(req, await readBody(req, config.maxBodyBytes)));
     if (route === 'POST /api/image') return json(res, 200, await imageRoute(req, await readBody(req, config.maxBodyBytes)));
     if (isSessionRoute(route)) {
       const s = session(route, req, await readBody(req, config.maxBodyBytes), req.headers['x-forwarded-proto'] === 'https');

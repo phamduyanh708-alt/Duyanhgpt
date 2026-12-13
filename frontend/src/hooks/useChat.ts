@@ -1,5 +1,5 @@
 import { useCallback, useRef, useState } from 'react';
-import { ApiError, generateImage, streamChat } from '../services/api';
+import { ApiError, generateImage, streamChat, video } from '../services/api';
 import type { Attachment, Conv, Msg, ModelInfo, Settings } from '../types';
 import { uid } from '../utils/format';
 
@@ -54,6 +54,29 @@ export function useChat({ patch, model, settings, token, onAuthError }: Opts) {
     finally { setStreaming(false); }
   }, [patch, token, onAuthError]);
 
+  const createVideo = useCallback(async (conv: Conv, prompt: string) => {
+    const user: Msg = { id: uid(), role: 'user', content: prompt };
+    const aid = uid();
+    const draft: Msg = { id: aid, role: 'assistant', content: 'Đang tạo video, chờ 1–5 phút và đừng đóng web…', model: 'CogVideoX-Flash', kind: 'image' };
+    patch(conv.id, (c) => ({ ...c, title: c.messages.length ? c.title : prompt.slice(0, 42), messages: [...c.messages, user, draft], updatedAt: Date.now() }));
+    const set = (x: Partial<Msg>) => patch(conv.id, (c) => ({ ...c, messages: c.messages.map((m) => (m.id === aid ? { ...m, ...x } : m)) }));
+    const a = new AbortController(); ac.current = a; setStreaming(true);
+    try {
+      const { id } = await video({ prompt }, token);
+      for (let i = 0; i < 60; i++) {
+        await new Promise((r) => setTimeout(r, 8000));
+        if (a.signal.aborted) { set({ content: 'Đã dừng chờ video.' }); return; }
+        const r = await video({ id: id! }, token);
+        if (r.status === 'SUCCESS' && r.url) { set({ content: 'Video đã tạo (hãy tải về, link sẽ hết hạn)', video: r.url }); return; }
+        if (r.status === 'FAIL') throw new Error('Tạo video thất bại, thử mô tả khác');
+      }
+      throw new Error('Chờ quá lâu, thử lại sau');
+    } catch (e) {
+      if (e instanceof ApiError && e.status === 401) onAuthError();
+      set({ content: '', error: e instanceof Error ? e.message : 'Đã xảy ra lỗi' });
+    } finally { setStreaming(false); ac.current = null; }
+  }, [patch, token, onAuthError]);
+
   const regenerate = useCallback((conv: Conv) => {
     const msgs = [...conv.messages];
     while (msgs.length && msgs[msgs.length - 1].role === 'assistant') msgs.pop();
@@ -61,5 +84,5 @@ export function useChat({ patch, model, settings, token, onAuthError }: Opts) {
   }, [run]);
 
   const stop = useCallback(() => ac.current?.abort(), []);
-  return { streaming, send, createImage, regenerate, stop };
+  return { streaming, send, createImage, createVideo, regenerate, stop };
 }

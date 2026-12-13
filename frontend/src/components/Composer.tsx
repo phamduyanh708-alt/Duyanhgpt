@@ -2,12 +2,12 @@ import { readAttachment } from '../utils/attach';
 import type { Attachment } from '../types';
 import type { ModelInfo } from '../types';
 import { useEffect, useRef, useState } from 'react';
-import { ArrowUp, FileText, Image as ImageIcon, ImagePlus, Loader2, Mic, Plus, Square, X } from 'lucide-react';
+import { ArrowUp, FileText, Film, Image as ImageIcon, ImagePlus, Loader2, Mic, Plus, Square, X } from 'lucide-react';
 
-interface Props { imageModels: ModelInfo[]; imageId: string; onImageModel: (id: string) => void; onSend: (t: string, image: boolean, files: Attachment[]) => void; onStop: () => void; streaming: boolean; disabled: boolean; hint?: string; prefill: string; onPrefillUsed: () => void }
+interface Props { imageModels: ModelInfo[]; imageId: string; onImageModel: (id: string) => void; onSend: (t: string, image: boolean, files: Attachment[], video: boolean) => void; onStop: () => void; streaming: boolean; disabled: boolean; hint?: string; prefill: string; onPrefillUsed: () => void }
 
 export default function Composer({ imageModels, imageId, onImageModel, onSend, onStop, streaming, disabled, hint, prefill, onPrefillUsed }: Props) {
-  const [v, setV] = useState(''); const [image, setImage] = useState(false);
+  const [video, setVideo] = useState(false); const [v, setV] = useState(''); const [image, setImage] = useState(false);
   const [files, setFiles] = useState<Attachment[]>([]); const [menu, setMenu] = useState(false);
   const [reading, setReading] = useState(false); const [listening, setListening] = useState(false); const [warn, setWarn] = useState('');
   const rec = useRef<any>(null);
@@ -29,11 +29,11 @@ export default function Composer({ imageModels, imageId, onImageModel, onSend, o
     r.onend = () => setListening(false);
     rec.current = r; setWarn(''); setListening(true); r.start();
   };
-  const blocked = image ? !imageModels.length : disabled;
-  const ready = (!!v.trim() || (!image && files.length > 0)) && !blocked && !reading; const ref = useRef<HTMLTextAreaElement>(null);
+  const blocked = video ? false : image ? !imageModels.length : disabled;
+  const ready = (!!v.trim() || (!image && !video && files.length > 0)) && !blocked && !reading; const ref = useRef<HTMLTextAreaElement>(null);
   useEffect(() => { if (prefill) { setV(prefill); onPrefillUsed(); ref.current?.focus(); } }, [prefill, onPrefillUsed]);
   useEffect(() => { const el = ref.current; if (el) { el.style.height = 'auto'; el.style.height = Math.min(el.scrollHeight, 200) + 'px'; } }, [v]);
-  const submit = () => { if (!ready || streaming) return; rec.current?.abort(); onSend(v.trim(), image, image ? [] : files); setV(''); if (!image) setFiles([]); };
+  const submit = () => { if (!ready || streaming) return; rec.current?.abort(); onSend(v.trim(), image, image || video ? [] : files, video); setV(''); if (!image && !video) setFiles([]); };
   return (
     <div className="mx-auto w-full max-w-3xl px-3 safe-b composer-dock">
       {image && (imageModels.length
@@ -54,19 +54,20 @@ export default function Composer({ imageModels, imageId, onImageModel, onSend, o
       )}
       {menu && (
         <div className="glass mb-2 w-52 overflow-hidden rounded-2xl text-sm">
-          <button className="flex w-full items-center gap-3 px-4 py-3" onClick={() => { setImage(false); photo.current?.click(); }}><ImageIcon size={18} /> Gửi ảnh</button>
-          <button className="flex w-full items-center gap-3 px-4 py-3" onClick={() => { setImage(false); docs.current?.click(); }}><FileText size={18} /> Gửi tài liệu</button>
-          <button className="flex w-full items-center gap-3 px-4 py-3" onClick={() => { setImage((x) => !x); setMenu(false); }}><ImagePlus size={18} /> {image ? 'Tắt tạo ảnh' : 'Tạo ảnh'}</button>
+          <button className="flex w-full items-center gap-3 px-4 py-3" onClick={() => { setImage(false); setVideo(false); photo.current?.click(); }}><ImageIcon size={18} /> Gửi ảnh</button>
+          <button className="flex w-full items-center gap-3 px-4 py-3" onClick={() => { setImage(false); setVideo(false); docs.current?.click(); }}><FileText size={18} /> Gửi tài liệu</button>
+          <button className="flex w-full items-center gap-3 px-4 py-3" onClick={() => { setImage((x) => !x); setVideo(false); setMenu(false); }}><ImagePlus size={18} /> {image ? 'Tắt tạo ảnh' : 'Tạo ảnh'}</button>
+          <button className="flex w-full items-center gap-3 px-4 py-3" onClick={() => { setVideo((x) => !x); setImage(false); setMenu(false); }}><Film size={18} /> {video ? 'Tắt tạo video' : 'Tạo video (free)'}</button>
         </div>
       )}
       <input ref={photo} type="file" accept="image/*" multiple hidden onChange={pick} />
       <input ref={docs} type="file" accept=".pdf,.docx,.txt,.md,.csv,.json,.log,.js,.ts,.tsx,.jsx,.py,.java,.go,.rs,.c,.cpp,.html,.css,.xml,.yml,.yaml,.sh,text/*" multiple hidden onChange={pick} />
       <div className="glass focus-glass flex items-end gap-1 rounded-3xl p-2 transition-shadow">
-        <button type="button" onClick={() => setMenu((x) => !x)} aria-label="Thêm" className={`grid h-10 w-10 shrink-0 place-items-center rounded-full ${image ? 'bg-brand/25 text-brand2' : 'text-muted'}`}><Plus size={22} /></button>
+        <button type="button" onClick={() => setMenu((x) => !x)} aria-label="Thêm" className={`grid h-10 w-10 shrink-0 place-items-center rounded-full ${image || video ? 'bg-brand/25 text-brand2' : 'text-muted'}`}><Plus size={22} /></button>
         <textarea
           ref={ref} rows={1} value={v} onChange={(e) => setV(e.target.value)}
           onKeyDown={(e) => { if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) { e.preventDefault(); submit(); } }}
-          placeholder={image ? 'Mô tả ảnh cần tạo…' : disabled ? (hint || 'Chọn một model để bắt đầu') : 'Nhập tin nhắn…'}
+          placeholder={video ? 'Mô tả video cần tạo…' : image ? 'Mô tả ảnh cần tạo…' : disabled ? (hint || 'Chọn một model để bắt đầu') : 'Nhập tin nhắn…'}
           className="max-h-[200px] min-w-0 flex-1 resize-none bg-transparent py-2 text-[15px] outline-none placeholder:text-muted"
         />
         <button type="button" onClick={voice} aria-pressed={listening} aria-label="Nhập bằng giọng nói" className={`grid h-10 w-10 shrink-0 place-items-center rounded-full ${listening ? 'animate-pulse bg-brand/25 text-brand2' : 'text-muted'}`}><Mic size={20} /></button>

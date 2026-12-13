@@ -30,6 +30,12 @@ function Message({ msg, isLast, streaming, onRegenerate }: Props) {
             <a href={msg.image} download={`nano-banana-${msg.id}.${msg.image.includes('image/jpeg') ? 'jpg' : 'png'}`} className="mt-1 inline-block text-sm font-semibold text-brand2">Tải ảnh</a>
           </div>
         )}
+        {msg.video && (
+          <div className="mt-2">
+            <video src={msg.video} controls playsInline className="max-w-full rounded-2xl" />
+            <a href={msg.video} target="_blank" rel="noreferrer" className="mt-1 inline-block text-sm font-semibold text-brand2">Mở / tải video</a>
+          </div>
+        )}
         {msg.error && (
           <div className="glass mt-2 flex items-start gap-2 rounded-xl px-3 py-2 text-sm">
             <AlertTriangle size={16} className="mt-0.5 shrink-0 text-brand" />

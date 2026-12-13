@@ -37,7 +37,7 @@ export async function chat(req, res, body) {
   const p = getProvider(v.provider_id);
   if (!p?.key) throw new HttpError(503, 'provider_not_configured', 'Provider has no API key on the server');
 
-  const payload = JSON.stringify({
+  let payload = JSON.stringify({
     model: rec.model_id, stream: true, temperature: v.t, max_tokens: v.mt,
     messages: v.system ? [{ role: 'system', content: v.system }, ...v.msgs] : v.msgs,
   });
@@ -45,6 +45,8 @@ export async function chat(req, res, body) {
   const ac = new AbortController();
   res.on('close', () => ac.abort());
   let up;
+  const hasImages = v.msgs.some((m) => Array.isArray(m.content));
+  let dropped = false;
   for (let i = 0; i <= config.retries; i++) {
     try {
       up = await fetchT(`${p.baseUrl}/chat/completions`, { method: 'POST', headers: headers(p), body: payload }, config.timeoutMs, ac.signal);
@@ -54,6 +56,14 @@ export async function chat(req, res, body) {
       throw new HttpError(504, 'provider_timeout', 'The AI provider did not respond in time');
     }
     if (up.ok) break;
+    if ([400, 415, 422].includes(up.status) && hasImages && !dropped) {
+      await up.body?.cancel().catch(() => {});
+      if (Array.isArray(v.msgs[v.msgs.length - 1].content)) throw new HttpError(400, 'no_vision', 'Model này không đọc được ảnh. Hãy chọn model đọc được ảnh (ví dụ Gemini Flash) rồi bấm Thử lại.');
+      // An older picture must not block later text questions: resend the text only.
+      const body = JSON.parse(payload);
+      body.messages = body.messages.map((m) => (Array.isArray(m.content) ? { ...m, content: m.content[0].text } : m));
+      payload = JSON.stringify(body); dropped = true; i--; continue;
+    }
     const retryable = [429, 500, 502, 503, 504].includes(up.status);
     if (retryable && i < config.retries) {
       const ra = Math.min(Number(up.headers.get('retry-after')) || 0, 3);

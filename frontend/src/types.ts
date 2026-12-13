@@ -1,4 +1,4 @@
-export interface Msg { id: string; role: 'user' | 'assistant'; content: string; error?: string; model?: string; image?: string; kind?: 'image'; files?: Attachment[] }
+export interface Msg { id: string; role: 'user' | 'assistant'; content: string; error?: string; model?: string; image?: string; kind?: 'image'; files?: Attachment[]; video?: string }
 export interface Attachment { name: string; image?: string; text?: string }
 export interface ModelRef { provider_id: string; model_id: string }
 export interface Conv { id: string; title: string; messages: Msg[]; updatedAt: number; model?: ModelRef | null }

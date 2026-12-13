@@ -5,6 +5,7 @@ import { rateLimit, requireAccess, requireAdmin } from '../../backend/src/middle
 import { session, isSessionRoute } from '../../backend/src/auth.js';
 import { imageRoute } from '../../backend/src/routes/image.js';
 import { seedCatalog } from '../../backend/src/services/catalog.js';
+import { videoRoute } from '../../backend/src/routes/video.js';
 import * as keys from '../../backend/src/services/keys.js';
 import * as registry from '../../backend/src/services/registry.js';
 import { chatResponse } from '../../backend/src/routes/chat.js';
@@ -67,6 +68,7 @@ export default async (request, context) => {
       if (route === 'POST /api/admin/keys') await blobs.set('keys', keys.exportKeys());
       return json(200, result);
     }
+    if (route === 'POST /api/video') return json(200, await videoRoute(req, await readJson(request)));
     if (route === 'POST /api/image') return json(200, await imageRoute(req, await readJson(request)));
     if (route === 'GET /api/models') return json(200, { free_only: config.freeOnly, models: publicModels(), image_models: publicModels('image') });
     if (route === 'GET /api/providers') return json(200, { providers: providerStatus(false) });
