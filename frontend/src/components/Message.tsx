@@ -12,7 +12,9 @@ function Message({ msg, isLast, streaming, onRegenerate }: Props) {
   const copy = async () => { try { await navigator.clipboard.writeText(msg.content); setCopied(true); setTimeout(() => setCopied(false), 1500); } catch { /* clipboard blocked */ } };
 
   if (msg.role === 'user') {
-    return <div className="flex justify-end"><div className="max-w-[85%] whitespace-pre-wrap break-words rounded-2xl rounded-br-md px-4 py-2.5 text-[15px] btn-brand">{msg.content}</div></div>;
+    return <div className="flex justify-end"><div className="max-w-[85%] whitespace-pre-wrap break-words rounded-2xl rounded-br-md px-4 py-2.5 text-[15px] btn-brand">
+      {msg.files?.map((f, i) => (f.image ? <img key={i} src={f.image} alt={f.name} className="mb-2 max-h-48 rounded-xl" /> : <div key={i} className="mb-1 text-xs font-semibold opacity-90">📎 {f.name}</div>))}
+      {msg.content}</div></div>;
   }
   const busy = isLast && streaming;
   return (

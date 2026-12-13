@@ -1,6 +1,6 @@
 import { useCallback, useRef, useState } from 'react';
 import { ApiError, generateImage, streamChat } from '../services/api';
-import type { Conv, Msg, ModelInfo, Settings } from '../types';
+import type { Attachment, Conv, Msg, ModelInfo, Settings } from '../types';
 import { uid } from '../utils/format';
 
 interface Opts { patch: (id: string, f: (c: Conv) => Conv) => void; model: ModelInfo | null; settings: Settings; token?: string; onAuthError: () => void }
@@ -17,7 +17,14 @@ export function useChat({ patch, model, settings, token, onAuthError }: Opts) {
     const a = new AbortController(); ac.current = a; setStreaming(true);
     const setMsg = (f: (m: Msg) => Msg) => patch(convId, (c) => ({ ...c, messages: c.messages.map((m) => (m.id === aid ? f(m) : m)) }));
     try {
-      const ctx = history.filter((m) => !m.error && m.content).slice(-40).map((m) => ({ role: m.role, content: m.content }));
+      const recent = history.filter((m) => !m.error && m.content).slice(-40);
+      // Only the newest pictures are resent, to stay within the request size limit.
+      const pics = [...recent].reverse().find((m) => m.files?.some((x) => x.image));
+      const ctx = recent.map((m) => {
+        const docs = (m.files || []).filter((x) => x.text).map((x) => `\n\n--- ${x.name} ---\n${x.text}`).join('');
+        const images = m === pics ? m.files!.flatMap((x) => (x.image ? [x.image] : [])) : [];
+        return { role: m.role, content: (m.content + docs).slice(0, 32_000), ...(images.length ? { images } : {}) };
+      });
       await streamChat(
         { provider_id: model.provider_id, model_id: model.model_id, messages: ctx, temperature: settings.temperature, max_tokens: settings.maxTokens, system: settings.systemPrompt },
         token, a.signal, (t) => setMsg((m) => ({ ...m, content: m.content + t })),
@@ -28,9 +35,9 @@ export function useChat({ patch, model, settings, token, onAuthError }: Opts) {
     } finally { setStreaming(false); ac.current = null; }
   }, [patch, model, settings, token, onAuthError]);
 
-  const send = useCallback((conv: Conv, text: string) => {
-    const user: Msg = { id: uid(), role: 'user', content: text };
-    const title = conv.messages.length ? conv.title : text.replace(/\s+/g, ' ').slice(0, 42);
+  const send = useCallback((conv: Conv, text: string, files: Attachment[] = []) => {
+    const user: Msg = { id: uid(), role: 'user', content: text || 'Xem tệp đính kèm', ...(files.length ? { files } : {}) };
+    const title = conv.messages.length ? conv.title : user.content.replace(/\s+/g, ' ').slice(0, 42);
     patch(conv.id, (c) => ({ ...c, title }));
     return run(conv.id, [...conv.messages, user]);
   }, [patch, run]);

@@ -1,3 +1,4 @@
+import type { Attachment } from './types';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Menu, SquarePen } from 'lucide-react';
 import MusicPlayer from './components/MusicPlayer';
@@ -77,7 +78,7 @@ export default function App() {
   const newConv = (): Conv => { const c: Conv = { id: uid(), title: 'Cuộc trò chuyện mới', messages: [], updatedAt: Date.now(), model: null }; setConvs((a) => [c, ...a]); setActiveId(c.id); return c; };
   const go = (v: View) => { setView(v); setDrawer(false); };
   const imageModel = imageModels.find((m) => `${m.provider_id}|${m.model_id}` === imageId) ?? imageModels[0];
-  const sendText = (t: string, image: boolean) => { if (image) { if (imageModel) chat.createImage(conv ?? newConv(), t, imageModel); } else chat.send(conv ?? newConv(), t); };
+  const sendText = (t: string, image: boolean, files: Attachment[] = []) => { if (image) { if (imageModel) chat.createImage(conv ?? newConv(), t, imageModel); } else chat.send(conv ?? newConv(), t, files); };
 
   if (needGate) return <AccessGate error={gateErr} onSubmit={(t) => { kv.set('access', t); setToken(t); setGateErr(''); }} />;
 

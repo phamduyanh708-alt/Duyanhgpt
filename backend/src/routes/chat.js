@@ -15,7 +15,10 @@ function validate(b) {
   const msgs = messages.map((m) => {
     if (!m || !ROLES.has(m.role) || typeof m.content !== 'string' || m.content.length > 32_000) throw new HttpError(400, 'bad_request', 'Invalid message');
     total += m.content.length;
-    return { role: m.role === 'system' ? 'user' : m.role, content: m.content };
+    const role = m.role === 'system' ? 'user' : m.role;
+    if (m.images === undefined) return { role, content: m.content };
+    if (role !== 'user' || !Array.isArray(m.images) || m.images.length > 4 || !m.images.every((u) => typeof u === 'string' && /^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(u))) throw new HttpError(400, 'bad_request', 'Invalid image attachment');
+    return { role, content: [{ type: 'text', text: m.content }, ...m.images.map((url) => ({ type: 'image_url', image_url: { url } }))] };
   });
   if (total > 120_000) throw new HttpError(413, 'context_too_large', 'Conversation is too long');
   const t = b.temperature === undefined ? 0.7 : Number(b.temperature);
