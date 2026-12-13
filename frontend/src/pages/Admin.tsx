@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { CheckCircle2, ChevronDown, ChevronRight, Loader2, RefreshCw, Search, XCircle } from 'lucide-react';
 import { admin, ApiError } from '../services/api';
 import type { AdminModel, ProviderStatus } from '../types';
+import TryBox from '../components/TryBox';
 import { ago, ctx, price } from '../utils/format';
 
 const sel = 'glass rounded-xl bg-transparent px-2 py-2 text-sm outline-none';
@@ -11,6 +12,7 @@ const Badge = ({ children, tone = 'mute' }: { children: React.ReactNode; tone?: 
 
 export default function AdminPage() {
   const [kind, setKind] = useState<'chat' | 'image'>('chat'); const [note, setNote] = useState('');
+  const [env, setEnv] = useState('');
   const [authed, setAuthed] = useState<boolean | null>(null);
   const [draft, setDraft] = useState('');
   const [models, setModels] = useState<AdminModel[]>([]); const [providers, setProviders] = useState<ProviderStatus[]>([]);
@@ -96,6 +98,11 @@ export default function AdminPage() {
         {err && <p className="glass rounded-xl px-3 py-2 text-sm text-brand">{err}</p>}
         {note && <p className="glass break-words rounded-xl px-3 py-2 text-sm">{note}</p>}
         {providers.filter((p) => !p.configured || p.last_discovery?.ok === false).map((p) => <p key={p.id} className="text-xs text-muted">{p.name}: {p.configured ? `quét lỗi (${p.last_discovery?.error})` : 'chưa có API key'}</p>)}
+        <details className="glass rounded-xl px-3 py-2">
+          <summary className="text-sm font-semibold">🔑 Nhập API key</summary>
+          <textarea value={env} onChange={(e) => setEnv(e.target.value)} rows={5} spellCheck={false} autoComplete="off" placeholder={'GEMINI_API_KEY=...\nGROQ_API_KEY=...'} className="glass mt-2 w-full rounded-lg p-2 font-mono text-xs" />
+          <button disabled={!env.trim() || !!busy} className="btn-brand mt-2 w-full rounded-lg py-2 text-sm font-semibold" onClick={() => act('keys', async () => { const r = await admin.saveKeys(env); setEnv(''); await admin.refresh(); setNote(`✅ Đã lưu ${r.saved.length} dòng và quét model`); })}>{busy === 'keys' ? 'Đang lưu và quét…' : 'Lưu & quét model'}</button>
+        </details>
         <div className="grid grid-cols-2 gap-2">
           {(['chat', 'image'] as const).map((k) => <button key={k} onClick={() => setKind(k)} className={`rounded-xl py-2 text-sm font-semibold ${kind === k ? 'btn-brand' : 'glass'}`}>{k === 'chat' ? 'Model chat' : 'Model tạo ảnh'} ({count((m) => m.kind === k)})</button>)}
         </div>
@@ -139,6 +146,7 @@ export default function AdminPage() {
                         <button disabled={!!busy} onClick={() => act(id, () => admin.test(m))} className="glass rounded-lg px-3 py-1.5 text-xs">Test</button>
                       </div>
                     </div>
+                    <TryBox m={m} />
                     {exp === id && (
                       <div className="mt-3 space-y-2 text-xs text-muted">
                         {m.description && <p className="line-clamp-4">{m.description}</p>}

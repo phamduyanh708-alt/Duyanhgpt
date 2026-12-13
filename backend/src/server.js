@@ -9,11 +9,13 @@ import { startScheduler } from './services/discovery.js';
 import { session, isSessionRoute } from './auth.js';
 import { imageRoute } from './routes/image.js';
 import { seedCatalog } from './services/catalog.js';
+import * as keys from './services/keys.js';
 import { chat } from './routes/chat.js';
 import { adminRoutes } from './routes/admin.js';
 import { health, providerStatus, publicModels } from './routes/models.js';
 
 registry.load();
+keys.loadFile();
 seedCatalog();
 
 const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.css': 'text/css', '.svg': 'image/svg+xml', '.json': 'application/json', '.png': 'image/png', '.ico': 'image/x-icon', '.woff2': 'font/woff2' };
@@ -57,7 +59,9 @@ export const server = http.createServer(async (req, res) => {
       const h = adminRoutes[route];
       if (!h) throw new HttpError(404, 'not_found', 'Unknown endpoint');
       const body = req.method === 'POST' ? await readBody(req, config.maxBodyBytes) : {};
-      return json(res, 200, await h(body));
+      const out = await h(body);
+      if (route === 'POST /api/admin/keys') keys.saveFile();
+      return json(res, 200, out);
     }
     rateLimit(req, 'api'); requireAccess(req);
     if (route === 'GET /api/models') return json(res, 200, { free_only: config.freeOnly, models: publicModels(), image_models: publicModels('image') });

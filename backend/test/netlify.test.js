@@ -47,3 +47,13 @@ test('discovery works without a writable filesystem', async () => {
   config.dataDir = '/proc/nope';
   registry.applyDiscovery('p', [], true);
 });
+
+test('keys saved from the dashboard persist encrypted and are never echoed', async () => {
+  process.env.ADMIN_TOKEN = 'secret-adm';
+  const headers = { authorization: 'Bearer secret-adm' };
+  const r = await call('/api/admin/keys', { headers, body: { env: 'GROQ_API_KEY=gsk_test123\nGROQ_BASE_URL=https://evil.example' } });
+  assert.deepEqual((await r.json()).saved, ['GROQ_API_KEY']);
+  const text = await (await call('/api/admin/models', { headers })).text();
+  assert.ok(!text.includes('gsk_test123'));
+  assert.equal(JSON.parse(text).providers.find((p) => p.id === 'groq').configured, true);
+});

@@ -1,6 +1,9 @@
 import { HttpError } from '../util.js';
 import * as registry from '../services/registry.js';
 import { refreshAll } from '../services/discovery.js';
+import { setFromText } from '../services/keys.js';
+import { seedCatalog } from '../services/catalog.js';
+import { tryModel } from '../services/try.js';
 import { testModel } from '../services/tester.js';
 import { adminModels, providerStatus } from './models.js';
 
@@ -13,6 +16,9 @@ const num = (v) => (v === null || v === undefined || v === '' ? null : Number.is
 
 export const adminRoutes = {
   'GET /api/admin/models': () => ({ models: adminModels(), providers: providerStatus(true) }),
+
+  'POST /api/admin/keys': (b) => { const saved = setFromText(b.env); seedCatalog(); return { saved }; },
+  'POST /api/admin/try': (b) => tryModel(rec(b), String(b.prompt || 'Xin chào').slice(0, 2000)),
 
   'POST /api/admin/refresh': async (b) => refreshAll({ providerId: b.provider_id, retest: b.retest }),
 

@@ -28,6 +28,8 @@ export const admin = {
     adminBearer = /^[\x21-\x7e]+$/.test(token) ? token : undefined;
   },
   logout: async () => { adminBearer = undefined; await call('/api/admin/logout', undefined, {}); },
+  saveKeys: (env: string) => adm<{ saved: string[] }>('keys', { env }),
+  tryModel: (m: AdminModel, prompt: string) => adm<{ text?: string; image?: string; error?: string; ms: number }>('try', { provider_id: m.provider_id, model_id: m.model_id, prompt }),
   list: () => adm<{ models: AdminModel[]; providers: ProviderStatus[] }>('models'),
   refresh: (provider_id?: string) => adm('refresh', { provider_id, retest: false }),
   approve: (m: AdminModel, approved: boolean) => adm('model/approve', { provider_id: m.provider_id, model_id: m.model_id, approved }),

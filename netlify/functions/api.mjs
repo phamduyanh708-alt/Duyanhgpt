@@ -5,6 +5,7 @@ import { rateLimit, requireAccess, requireAdmin } from '../../backend/src/middle
 import { session, isSessionRoute } from '../../backend/src/auth.js';
 import { imageRoute } from '../../backend/src/routes/image.js';
 import { seedCatalog } from '../../backend/src/services/catalog.js';
+import * as keys from '../../backend/src/services/keys.js';
 import * as registry from '../../backend/src/services/registry.js';
 import { chatResponse } from '../../backend/src/routes/chat.js';
 import { adminRoutes } from '../../backend/src/routes/admin.js';
@@ -45,6 +46,7 @@ export default async (request, context) => {
     try {
       blobs = getStore({ name: 'duyanhgpt-registry', consistency: 'strong' });
       snapshot = await blobs.get('state', { type: 'json' });
+      keys.importKeys(await blobs.get('keys'));
     } catch (e) {
       console.error('Blobs read failed:', redact(e?.message));
       throw new HttpError(500, 'storage_error', 'Netlify Blobs is unavailable');
@@ -62,6 +64,7 @@ export default async (request, context) => {
       if (!handler) throw new HttpError(404, 'not_found', 'Unknown endpoint');
       const result = await handler(request.method === 'POST' ? await readJson(request) : {});
       await save();
+      if (route === 'POST /api/admin/keys') await blobs.set('keys', keys.exportKeys());
       return json(200, result);
     }
     if (route === 'POST /api/image') return json(200, await imageRoute(req, await readJson(request)));

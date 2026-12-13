@@ -1,4 +1,5 @@
 import { config } from './index.js'; // loads server environment first
+import { overrides } from '../services/keys.js';
 
 // Provider presets define endpoints only. API secrets are read server-side from env.
 // Model discovery uses each provider's live /models endpoint; discovered models are
@@ -17,7 +18,7 @@ const PRESETS = [
 ];
 
 export function getProviders() {
-  const e = process.env;
+  const e = { ...process.env, ...overrides }; // dashboard keys win
   const list = PRESETS.map((p) => ({
     id: p.id, name: p.name,
     baseUrl: (e[`${p.id.toUpperCase()}_BASE_URL`] || p.baseUrl).replace(/\/+$/, ''),
