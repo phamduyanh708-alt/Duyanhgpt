@@ -57,7 +57,7 @@ export function useChat({ patch, model, settings, token, onAuthError }: Opts) {
   const createVideo = useCallback(async (conv: Conv, prompt: string) => {
     const user: Msg = { id: uid(), role: 'user', content: prompt };
     const aid = uid();
-    const draft: Msg = { id: aid, role: 'assistant', content: 'Đang tạo video, chờ 1–5 phút và đừng đóng web…', model: 'Agnes Video 2.5 Flash', kind: 'image' };
+    const draft: Msg = { id: aid, role: 'assistant', content: 'Đang tạo video, chờ 1–5 phút và đừng đóng web…', model: 'Video AI', kind: 'image' };
     patch(conv.id, (c) => ({ ...c, title: c.messages.length ? c.title : prompt.slice(0, 42), messages: [...c.messages, user, draft], updatedAt: Date.now() }));
     const set = (x: Partial<Msg>) => patch(conv.id, (c) => ({ ...c, messages: c.messages.map((m) => (m.id === aid ? { ...m, ...x } : m)) }));
     const a = new AbortController(); ac.current = a; setStreaming(true);
