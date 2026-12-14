@@ -6,6 +6,7 @@ import { session, isSessionRoute } from '../../backend/src/auth.js';
 import { imageRoute } from '../../backend/src/routes/image.js';
 import { seedCatalog } from '../../backend/src/services/catalog.js';
 import { videoRoute } from '../../backend/src/routes/video.js';
+import { musicRoute } from '../../backend/src/routes/music.js';
 import * as keys from '../../backend/src/services/keys.js';
 import * as registry from '../../backend/src/services/registry.js';
 import { chatResponse } from '../../backend/src/routes/chat.js';
@@ -80,6 +81,7 @@ export default async (request, context) => {
       await getStore({ name: 'duyanhgpt-refs', consistency: 'strong' }).set(id, new Blob([bytes]));
       return `${new URL(request.url).origin}/api/ref/${id}`;
     }));
+    if (route === 'POST /api/music') return json(200, await musicRoute(req, await readJson(request)));
     if (route === 'POST /api/image') return json(200, await imageRoute(req, await readJson(request)));
     if (route === 'GET /api/models') return json(200, { free_only: config.freeOnly, models: publicModels(), image_models: publicModels('image') });
     if (route === 'GET /api/providers') return json(200, { providers: providerStatus(false) });

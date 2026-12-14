@@ -40,6 +40,7 @@ export const admin = {
 };
 
 export const video = (body: { prompt: string; image?: string } | { id: string }, token?: string) => call<{ id?: string; status?: string; url?: string | null }>('/api/video', token, body);
+export const generateMusic = (prompt: string, token?: string) => call<{ audio: string; text: string }>('/api/music', token, { prompt });
 export const generateImage = (prompt: string, m?: ModelInfo, token?: string, image?: string) => call<{ image: string; text: string }>('/api/image', token, { prompt, image, provider_id: m?.provider_id, model_id: m?.model_id });
 
 export interface ChatBody { provider_id: string; model_id: string; messages: { role: string; content: string }[]; temperature: number; max_tokens: number; system: string }

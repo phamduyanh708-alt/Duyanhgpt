@@ -32,6 +32,12 @@ function Message({ msg, isLast, streaming, onRegenerate, onContinue }: Props) {
             <a href={msg.image} download={`nano-banana-${msg.id}.${msg.image.includes('image/jpeg') ? 'jpg' : 'png'}`} className="mt-1 inline-block text-sm font-semibold text-brand2">Tải ảnh</a>
           </div>
         )}
+        {msg.audio && (
+          <div className="mt-2">
+            <audio src={msg.audio} controls className="w-full" />
+            <a href={msg.audio} download={`duyanhgpt-${msg.id}.mp3`} className="mt-1 inline-block text-sm font-semibold text-brand2">Tải bài hát</a>
+          </div>
+        )}
         {msg.video && (
           <div className="mt-2">
             <video src={msg.video} controls playsInline className="max-w-full rounded-2xl" />
