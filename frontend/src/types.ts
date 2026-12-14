@@ -9,7 +9,7 @@ export interface ModelInfo {
   free_tier_status: FreeStatus; last_verified: string | null;
   streaming_support: boolean | null; vision_support: boolean | null; tool_call_support: boolean | null;
 }
-export interface Settings { temperature: number; maxTokens: number; systemPrompt: string; theme: 'dark' | 'light'; profileName: string }
+export interface Settings { temperature: number; maxTokens: number; systemPrompt: string; theme: 'dark' | 'light' | 'clay' | 'onyx'; profileName: string }
 export interface ProviderStatus { id: string; name: string; configured: boolean; host: string; pricing_verifiable: boolean; key_hint?: string | null; last_discovery: { at: string; ok: boolean; error: string | null; count?: number } | null }
 export interface AdminModel extends ModelInfo {
   kind: 'chat' | 'image'; approved: boolean; availability: 'available' | 'unavailable' | 'deprecated'; pricing_source: 'api' | 'admin' | 'none';

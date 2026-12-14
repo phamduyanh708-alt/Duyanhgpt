@@ -1,6 +1,7 @@
 import { HttpError } from '../util.js';
 import * as registry from '../services/registry.js';
 import { refreshAll } from '../services/discovery.js';
+import { mcp } from './mcp.js';
 import { setFromText } from '../services/keys.js';
 import { seedCatalog } from '../services/catalog.js';
 import { tryModel } from '../services/try.js';
@@ -17,6 +18,7 @@ const num = (v) => (v === null || v === undefined || v === '' ? null : Number.is
 export const adminRoutes = {
   'GET /api/admin/models': () => ({ models: adminModels(), providers: providerStatus(true) }),
 
+  'POST /api/admin/mcp': (b) => mcp(b),
   'POST /api/admin/keys': (b) => { const saved = setFromText(b.env); seedCatalog(); return { saved }; },
   'POST /api/admin/try': (b) => tryModel(rec(b), String(b.prompt || 'Xin chào').slice(0, 2000)),
 

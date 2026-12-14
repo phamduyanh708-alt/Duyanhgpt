@@ -1,0 +1,18 @@
+/* Only transform and opacity animate, so the compositor can hold 60fps. */
+.intro { position: fixed; inset: 0; z-index: 100; background: #000; display: grid; place-items: center; overflow: hidden; animation: i-out .3s 2.7s forwards; }
+.intro > * { grid-area: 1 / 1; }
+.intro-word { display: flex; font: italic 900 clamp(2.4rem, 13vw, 5rem)/1 'Arial Black', Impact, system-ui, sans-serif; animation: i-word .45s 1.55s forwards; }
+.intro-word span { display: inline-block; color: #f4e9ea; text-shadow: 3px 3px 0 #7a0010, 0 0 18px #ff1a2e; will-change: transform, opacity; }
+.intro-word span.red { color: #ff1a2e; text-shadow: 3px 3px 0 #3a0008, 0 0 18px #b00018; }
+.drop { animation: i-drop .7s cubic-bezier(.3,.7,.4,1) both; }
+.fly { animation: i-fly .5s cubic-bezier(.2,.9,.3,1.25) both; }
+.intro-logo { position: relative; width: min(88vw, 420px); aspect-ratio: 1; animation: i-logo .6s 1.55s both; }
+.intro-logo img { position: absolute; inset: 0; width: 100%; border-radius: 28%; }
+.intro-logo .soft { filter: blur(14px); }
+.intro-logo .sharp { animation: i-in 1s 1.7s both; }
+@keyframes i-drop { 0% { transform: translateY(-70vh) rotate(-18deg); } 65% { transform: translateY(8px); } 82% { transform: translateY(-10px); } 100% { transform: none; } }
+@keyframes i-fly { from { opacity: 0; transform: translate(60vw, 0) skewX(-30deg); } to { opacity: 1; transform: none; } }
+@keyframes i-word { to { opacity: 0; transform: translateY(-30px) scale(.85); } }
+@keyframes i-logo { from { opacity: 0; transform: scale(.9); } to { opacity: 1; transform: none; } }
+@keyframes i-in { from { opacity: 0; } to { opacity: 1; } }
+@keyframes i-out { to { opacity: 0; visibility: hidden; } }

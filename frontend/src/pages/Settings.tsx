@@ -1,5 +1,6 @@
+import Plugins from '../components/Plugins';
 import { useState } from 'react';
-import { ChevronRight, Cpu, Database, Moon, Palette, SlidersHorizontal, Sparkles, Sun, Trash2, type LucideIcon } from 'lucide-react';
+import { ChevronRight, Cpu, Database, Moon, Palette, Plug, SlidersHorizontal, Sparkles, Sun, Trash2, type LucideIcon } from 'lucide-react';
 import type { ProviderStatus, Settings } from '../types';
 import { ago } from '../utils/format';
 
@@ -30,10 +31,10 @@ export default function SettingsPage({ settings: s, onChange, providers, freeOnl
           <label className="block text-sm">Tên hiển thị
             <input value={s.profileName} onChange={(e) => set('profileName', e.target.value)} maxLength={30} className="glass focus-glass mt-1 w-full rounded-xl bg-transparent px-3 py-2 outline-none" />
           </label>
-          <div className="flex gap-2">
-            {(['dark', 'light'] as const).map((t) => (
+          <div className="grid grid-cols-2 gap-2">
+            {(['dark', 'light', 'clay', 'onyx'] as const).map((t) => (
               <button key={t} onClick={() => set('theme', t)} className={`flex flex-1 items-center justify-center gap-2 rounded-xl py-2 text-sm font-semibold ${s.theme === t ? 'btn-brand' : 'glass'}`}>
-                {t === 'dark' ? <Moon size={16} /> : <Sun size={16} />}{t === 'dark' ? 'Tối' : 'Sáng'}
+                {t === 'light' ? <Sun size={16} /> : <Moon size={16} />}{{ dark: 'Tối', light: 'Sáng', clay: 'Đất nặn tím', onyx: 'Đen tuyền' }[t]}
               </button>
             ))}
           </div>
@@ -56,6 +57,9 @@ export default function SettingsPage({ settings: s, onChange, providers, freeOnl
         </Group>
 
         <Group>
+        <Card title="Plugins & MCP" icon={Plug}>
+          <Plugins />
+        </Card>
         <Card title="Nhà cung cấp AI" icon={Cpu}>
           <p className="text-sm text-muted">Khóa API chỉ nằm trên máy chủ nên không bao giờ xuất hiện trên trình duyệt. Chế độ model: <b className="text-ink">{freeOnly ? 'Chỉ model đã được xác minh' : 'Theo quyền truy cập tài khoản'}</b>.</p>
           <ul className="space-y-2">

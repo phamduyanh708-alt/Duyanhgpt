@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
-import { Check, MessageSquare, Pencil, Plus, Search, Settings as Cog, ShieldCheck, Sparkles, Trash2, X } from 'lucide-react';
+import { Check, MessageSquare, Pencil, Plus, Search, Settings as Cog, ShieldCheck, Trash2, X } from 'lucide-react';
 import type { Conv } from '../types';
 
 interface Props {
@@ -16,7 +16,7 @@ function Body(p: Props) {
   return (
     <div className="flex h-full flex-col gap-3 p-3 safe-t">
       <div className="flex items-center gap-2 px-1 pt-1">
-        <div className="grid h-9 w-9 place-items-center rounded-xl btn-brand"><Sparkles size={18} /></div>
+        <img src="/logo-head.webp" alt="" className="h-10 w-10 rounded-full ring-1 ring-red-600/60" />
         <span className="text-lg font-bold tracking-tight">DuyAnhGPT</span>
         <button className="ml-auto grid h-9 w-9 place-items-center rounded-lg text-muted md:hidden" onClick={p.onClose} aria-label="Đóng menu"><X size={20} /></button>
       </div>

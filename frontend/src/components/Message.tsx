@@ -2,7 +2,7 @@ import { memo, useState } from 'react';
 import ReactMarkdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
 import rehypeHighlight from 'rehype-highlight';
-import { AlertTriangle, Check, Copy, RefreshCw, Sparkles } from 'lucide-react';
+import { AlertTriangle, Check, Copy, RefreshCw } from 'lucide-react';
 import { Code, Steps, Zoom } from './Extras';
 import type { Msg } from '../types';
 
@@ -20,7 +20,7 @@ function Message({ msg, isLast, streaming, onRegenerate, onContinue }: Props) {
   const busy = isLast && streaming;
   return (
     <div className="flex gap-3">
-      <div className="mt-1 grid h-8 w-8 shrink-0 place-items-center rounded-full btn-brand"><Sparkles size={16} /></div>
+      <img src="/logo-head.webp" alt="DuyanhGPT" className="mt-1 h-9 w-9 shrink-0 rounded-full ring-1 ring-red-600/60" />
       <div className="min-w-0 flex-1">
         {msg.content ? (
           <div className="md break-words text-[15px]"><ReactMarkdown remarkPlugins={[remarkGfm]} rehypePlugins={[rehypeHighlight]} components={{ pre: Code }}>{msg.content}</ReactMarkdown></div>

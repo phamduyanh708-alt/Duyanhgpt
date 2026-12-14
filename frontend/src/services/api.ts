@@ -28,6 +28,7 @@ export const admin = {
     adminBearer = /^[\x21-\x7e]+$/.test(token) ? token : undefined;
   },
   logout: async () => { adminBearer = undefined; await call('/api/admin/logout', undefined, {}); },
+  mcp: (body: { url: string; token?: string; method: string; params?: unknown }) => adm<any>('mcp', body),
   saveKeys: (env: string) => adm<{ saved: string[] }>('keys', { env }),
   tryModel: (m: AdminModel, prompt: string) => adm<{ text?: string; image?: string; error?: string; ms: number }>('try', { provider_id: m.provider_id, model_id: m.model_id, prompt }),
   list: () => adm<{ models: AdminModel[]; providers: ProviderStatus[] }>('models'),

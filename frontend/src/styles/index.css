@@ -43,3 +43,15 @@ body:has(#nl-badge-frame, iframe[title*='Netlify']) .badge-pad { padding-bottom:
 
 html.netlify-badge .composer-dock { padding-bottom: calc(68px + env(safe-area-inset-bottom)); }
 html.netlify-badge .badge-pad { padding-bottom: 76px; }
+
+/* Multicolour chat frame. */
+.composer-box.composer-box { border: 2px solid transparent; background: linear-gradient(var(--bg), var(--bg)) padding-box, linear-gradient(105deg, #ff2d55, #ff9f1c 25%, #ffe14d 40%, #2ee6a6 58%, #3aa0ff 76%, #b45cff) border-box; }
+
+/* Claymorphism: puffy surfaces made of an outer drop and two inner lights. */
+:root[data-theme='clay'] { --bg:#2a1458; --glass:#43238a; --border:transparent; --text:#fbf7ff; --muted:#c9b6f2; --drop:#13072e; --hi:rgba(214,188,255,.38); --lo:rgba(14,3,40,.55); --pop:#c8ff5a; }
+:root[data-theme='onyx'] { --bg:#000000; --glass:#151316; --border:transparent; --text:#f5f2f4; --muted:#968e96; --drop:#000; --hi:rgba(255,255,255,.13); --lo:rgba(0,0,0,.85); --pop:#ff3b4e; }
+:root[data-theme='clay'] body, :root[data-theme='onyx'] body { background-image: none; }
+:is([data-theme='clay'], [data-theme='onyx']) .glass { backdrop-filter: none; -webkit-backdrop-filter: none; border-radius: 26px 26px 26px 10px; box-shadow: 0 9px 0 -2px var(--drop), 0 16px 24px rgba(0,0,0,.45), inset 4px 5px 10px var(--hi), inset -5px -7px 12px var(--lo); }
+:is([data-theme='clay'], [data-theme='onyx']) .composer-box.composer-box { background: linear-gradient(var(--glass), var(--glass)) padding-box, linear-gradient(105deg, #ff2d55, #ff9f1c 25%, #ffe14d 40%, #2ee6a6 58%, #3aa0ff 76%, #b45cff) border-box; border-width: 3px; }
+:is([data-theme='clay'], [data-theme='onyx']) .btn-brand { background: var(--pop); color: #17072f; border-radius: 22px 22px 8px 22px; box-shadow: 0 6px 0 var(--drop), inset 3px 4px 8px rgba(255,255,255,.55), inset -4px -5px 9px rgba(0,0,0,.22); }
+[data-theme='onyx'] .btn-brand { color: #fff; }
