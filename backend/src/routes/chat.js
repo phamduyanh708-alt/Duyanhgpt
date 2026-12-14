@@ -13,7 +13,7 @@ function validate(b) {
   if (!Array.isArray(messages) || !messages.length || messages.length > 60) throw new HttpError(400, 'bad_request', 'messages must contain 1-60 items');
   let total = 0;
   const msgs = messages.map((m) => {
-    if (!m || !ROLES.has(m.role) || typeof m.content !== 'string' || m.content.length > 32_000) throw new HttpError(400, 'bad_request', 'Invalid message');
+    if (!m || !ROLES.has(m.role) || typeof m.content !== 'string' || m.content.length > 400_000) throw new HttpError(400, 'bad_request', 'Invalid message');
     total += m.content.length;
     const role = m.role === 'system' ? 'user' : m.role;
     if (m.images === undefined) return { role, content: m.content };
@@ -56,6 +56,12 @@ export async function chat(req, res, body) {
       throw new HttpError(504, 'provider_timeout', 'The AI provider did not respond in time');
     }
     if (up.ok) break;
+    // Many models allow fewer output tokens than requested: step the limit down and retry.
+    const sent = JSON.parse(payload);
+    if ([400, 413, 422].includes(up.status) && sent.max_tokens > 4096) {
+      await up.body?.cancel().catch(() => {});
+      payload = JSON.stringify({ ...sent, max_tokens: sent.max_tokens > 8192 ? 8192 : 4096 }); i--; continue;
+    }
     if ([400, 415, 422].includes(up.status) && hasImages && !dropped) {
       await up.body?.cancel().catch(() => {});
       if (Array.isArray(v.msgs[v.msgs.length - 1].content)) throw new HttpError(400, 'no_vision', 'Model này không đọc được ảnh. Hãy chọn model đọc được ảnh (ví dụ Gemini Flash) rồi bấm Thử lại.');
@@ -96,7 +102,7 @@ export async function chatResponse(body, requestSignal) {
   if (!gate.ok) throw new HttpError(403, 'model_not_available', gate.reason);
   const p = getProvider(v.provider_id);
   if (!p?.key) throw new HttpError(503, 'provider_not_configured', 'Provider has no API key on the server');
-  const payload = JSON.stringify({
+  let payload = JSON.stringify({
     model: rec.model_id, stream: true, temperature: v.t, max_tokens: v.mt,
     messages: v.system ? [{ role: 'system', content: v.system }, ...v.msgs] : v.msgs,
   });
@@ -113,6 +119,12 @@ export async function chatResponse(body, requestSignal) {
       throw new HttpError(504, 'provider_timeout', 'The AI provider did not respond in time');
     }
     if (up.ok) break;
+    // Many models allow fewer output tokens than requested: step the limit down and retry.
+    const sent = JSON.parse(payload);
+    if ([400, 413, 422].includes(up.status) && sent.max_tokens > 4096) {
+      await up.body?.cancel().catch(() => {});
+      payload = JSON.stringify({ ...sent, max_tokens: sent.max_tokens > 8192 ? 8192 : 4096 }); i--; continue;
+    }
     const retryable = [429, 500, 502, 503, 504].includes(up.status);
     if (retryable && i < config.retries) {
       const ra = Math.min(Number(up.headers.get('retry-after')) || 0, 3);

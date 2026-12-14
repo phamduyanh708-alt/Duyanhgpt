@@ -44,7 +44,7 @@ export default function SettingsPage({ settings: s, onChange, providers, freeOnl
             <input type="range" min={0} max={2} step={0.1} value={s.temperature} onChange={(e) => set('temperature', +e.target.value)} className="mt-2 w-full accent-[#E85D70]" />
           </label>
           <label className="block text-sm">Max tokens
-            <input type="number" min={1} max={8192} value={s.maxTokens} onChange={(e) => set('maxTokens', Math.min(8192, Math.max(1, +e.target.value || 1)))} className="glass focus-glass mt-1 w-full rounded-xl bg-transparent px-3 py-2 outline-none" />
+            <input type="number" min={1} max={65536} value={s.maxTokens} onChange={(e) => set('maxTokens', Math.min(65536, Math.max(1, +e.target.value || 1)))} className="glass focus-glass mt-1 w-full rounded-xl bg-transparent px-3 py-2 outline-none" />
           </label>
         </Card>
 

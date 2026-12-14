@@ -23,12 +23,18 @@ export function useChat({ patch, model, settings, token, onAuthError }: Opts) {
       const ctx = recent.map((m) => {
         const docs = (m.files || []).filter((x) => x.text).map((x) => `\n\n--- ${x.name} ---\n${x.text}`).join('');
         const images = m === pics ? m.files!.flatMap((x) => (x.image ? [x.image] : [])) : [];
-        return { role: m.role, content: (m.content + docs).slice(0, 32_000), ...(images.length ? { images } : {}) };
+        return { role: m.role, content: (m.content + docs).slice(0, 400_000), ...(images.length ? { images } : {}) };
       });
-      await streamChat(
-        { provider_id: model.provider_id, model_id: model.model_id, messages: ctx, temperature: settings.temperature, max_tokens: settings.maxTokens, system: (history.at(-1)?.think ? 'Suy luận kỹ từng bước. Trình bày tóm tắt các bước trong mục "Suy luận" trước, rồi mới đến "Trả lời".\n\n' : '') + settings.systemPrompt },
-        token, a.signal, (t) => setMsg((m) => ({ ...m, content: m.content + t })),
-      );
+      let out = '';
+      // Long answers that hit a limit are continued automatically, up to 5 rounds.
+      for (let round = 0; round < 5; round++) {
+        const more = round ? [{ role: 'assistant', content: out }, { role: 'user', content: 'Viết tiếp ngay từ ký tự đang dở. Không lặp lại, không mở lại khối code, không giải thích thêm.' }] : [];
+        const end = await streamChat(
+        { provider_id: model.provider_id, model_id: model.model_id, messages: [...ctx, ...more], temperature: settings.temperature, max_tokens: settings.maxTokens, system: 'Khi người dùng yêu cầu xuất file, đưa toàn bộ nội dung file vào một khối code có ghi ngôn ngữ (bảng tính dùng csv) để họ bấm Tải file. Viết code đầy đủ, không lược bỏ.\n\n' + (history.at(-1)?.think ? 'Suy luận kỹ từng bước. Trình bày tóm tắt các bước trong mục "Suy luận" trước, rồi mới đến "Trả lời".\n\n' : '') + settings.systemPrompt },
+        token, a.signal, (t) => { out += t; setMsg((m) => ({ ...m, content: m.content + t })); },
+        );
+        if (end === 'done' || a.signal.aborted) break;
+      }
     } catch (e) {
       if (e instanceof ApiError && e.status === 401) onAuthError();
       setMsg((m) => ({ ...m, error: e instanceof Error ? e.message : 'Đã xảy ra lỗi' }));

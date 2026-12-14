@@ -1,16 +1,26 @@
 import { useEffect, useRef, useState } from 'react';
-import { Check, Copy, Play, X } from 'lucide-react';
+import { Check, Copy, Download, Play, X } from 'lucide-react';
 
 export function Code({ children }: { children?: React.ReactNode }) {
   const ref = useRef<HTMLPreElement>(null);
   const [done, setDone] = useState(false); const [preview, setPreview] = useState('');
   const text = () => ref.current?.textContent || '';
   const cls = String((children as any)?.props?.className || '');
+  const save = () => {
+    const lang = cls.match(/language-([\w+#-]+)/)?.[1] || 'txt';
+    const ext = ({ javascript: 'js', typescript: 'ts', python: 'py', markdown: 'md', bash: 'sh', shell: 'sh', kotlin: 'kt', rust: 'rs' } as Record<string, string>)[lang] || lang;
+    const name = window.prompt('Tên file', `file.${ext}`);
+    if (!name) return;
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob([text()], { type: 'text/plain;charset=utf-8' })); a.download = name; a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+  };
   const web = /language-(html|svg)/.test(cls);
   return (
     <div className="my-2">
       <div className="flex justify-end gap-3 text-xs font-semibold text-brand2">
         {web && <button className="flex items-center gap-1" onClick={() => setPreview(text())}><Play size={13} /> Xem trước</button>}
+        <button className="flex items-center gap-1" onClick={save}><Download size={13} /> Tải file</button>
         <button className="flex items-center gap-1" onClick={() => navigator.clipboard.writeText(text()).then(() => { setDone(true); setTimeout(() => setDone(false), 1500); })}>{done ? <Check size={13} /> : <Copy size={13} />} {done ? 'Đã chép' : 'Sao chép'}</button>
       </div>
       <pre ref={ref} className="overflow-x-auto">{children}</pre>

@@ -15,7 +15,7 @@ import { kv, localStore } from './services/storage';
 import type { Conv, ModelInfo, ModelRef, ProviderStatus, Settings } from './types';
 import { uid } from './utils/format';
 
-const DEFAULTS: Settings = { temperature: 0.7, maxTokens: 8192, systemPrompt: '', theme: 'dark', profileName: '' };
+const DEFAULTS: Settings = { temperature: 0.7, maxTokens: 32768, systemPrompt: '', theme: 'dark', profileName: '' };
 type View = 'chat' | 'settings' | 'admin';
 
 function AccessGate({ onSubmit, error }: { onSubmit: (t: string) => void; error: string }) {
@@ -34,7 +34,7 @@ function AccessGate({ onSubmit, error }: { onSubmit: (t: string) => void; error:
 }
 
 export default function App() {
-  const [settings, setSettings] = useState<Settings>(() => { const v = { ...DEFAULTS, ...kv.get('settings', {}) }; return v.maxTokens === 2048 ? { ...v, maxTokens: 8192 } : v; });
+  const [settings, setSettings] = useState<Settings>(() => { const v = { ...DEFAULTS, ...kv.get('settings', {}) }; return [2048, 8192].includes(v.maxTokens) ? { ...v, maxTokens: 32768 } : v; });
   const [convs, setConvs] = useState<Conv[]>([]); const [loadedConvs, setLoadedConvs] = useState(false);
   const [activeId, setActiveId] = useState<string | null>(null);
   const [view, setView] = useState<View>('chat'); const [drawer, setDrawer] = useState(false);

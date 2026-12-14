@@ -62,7 +62,7 @@ export default function Composer({ imageModels, imageId, onImageModel, onSend, o
       )}
       <button type="button" onClick={() => setThink((x) => !x)} aria-pressed={think} className={`glass mb-2 rounded-full px-3 py-1 text-xs font-semibold ${think ? 'text-brand2 ring-1 ring-brand' : 'text-muted'}`}>🧠 DeepThink{think ? ' · bật' : ''}</button>
       <input ref={photo} type="file" accept="image/*" multiple hidden onChange={pick} />
-      <input ref={docs} type="file" accept=".pdf,.docx,.txt,.md,.csv,.json,.log,.js,.ts,.tsx,.jsx,.py,.java,.go,.rs,.c,.cpp,.html,.css,.xml,.yml,.yaml,.sh,text/*" multiple hidden onChange={pick} />
+      <input ref={docs} type="file" accept=".zip,.pdf,.docx,.txt,.md,.csv,.json,.log,.js,.ts,.tsx,.jsx,.py,.java,.go,.rs,.c,.cpp,.html,.css,.xml,.yml,.yaml,.sh,text/*" multiple hidden onChange={pick} />
       <div className="glass focus-glass flex items-end gap-1 rounded-3xl p-2 transition-shadow">
         <button type="button" onClick={() => setMenu((x) => !x)} aria-label="Thêm" className={`grid h-10 w-10 shrink-0 place-items-center rounded-full ${image || video ? 'bg-brand/25 text-brand2' : 'text-muted'}`}><Plus size={22} /></button>
         <textarea

@@ -26,7 +26,7 @@ export const config = {
   retestOnRefresh: (e.RETEST_ON_REFRESH ?? 'true') !== 'false',
   rateLimitPerMin: num(e.RATE_LIMIT_PER_MIN, 30),
   maxBodyBytes: num(e.MAX_BODY_BYTES, 4_000_000),
-  maxTokensCap: num(e.MAX_TOKENS_CAP, 8192),
+  maxTokensCap: num(e.MAX_TOKENS_CAP, 65536),
   timeoutMs: num(e.TIMEOUT_MS, 60_000),
   testTimeoutMs: num(e.TEST_TIMEOUT_MS, 25_000),
   retries: num(e.RETRIES, 2),

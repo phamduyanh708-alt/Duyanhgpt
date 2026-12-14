@@ -43,10 +43,11 @@ export const generateImage = (prompt: string, m?: ModelInfo, token?: string, ima
 
 export interface ChatBody { provider_id: string; model_id: string; messages: { role: string; content: string }[]; temperature: number; max_tokens: number; system: string }
 
-export async function streamChat(body: ChatBody, token: string | undefined, signal: AbortSignal, onDelta: (t: string) => void) {
+export async function streamChat(body: ChatBody, token: string | undefined, signal: AbortSignal, onDelta: (t: string) => void): Promise<'done' | 'cut'> {
+  let got = false; let finish = '';
   let res: Response;
   try { res = await fetch(BASE + '/api/chat', { method: 'POST', headers: auth(token), body: JSON.stringify(body), signal }); }
-  catch (e) { if (signal.aborted) return; throw new ApiError('Cannot reach the server. Check your connection.', 'network'); }
+  catch (e) { if (signal.aborted) return 'done'; throw new ApiError('Cannot reach the server. Check your connection.', 'network'); }
   if (!res.ok) { const d = await res.json().catch(() => ({})); throw new ApiError(d?.error?.message || `HTTP ${res.status}`, d?.error?.code, res.status); }
   const reader = res.body!.getReader(); const dec = new TextDecoder(); let buf = '';
   try {
@@ -57,11 +58,13 @@ export async function streamChat(body: ChatBody, token: string | undefined, sign
       while ((i = buf.indexOf('\n')) >= 0) {
         const line = buf.slice(0, i).trim(); buf = buf.slice(i + 1);
         if (!line.startsWith('data:')) continue;
-        const d = line.slice(5).trim(); if (d === '[DONE]') return;
+        const d = line.slice(5).trim(); if (d === '[DONE]') return finish === 'length' ? 'cut' : 'done';
         let j: any; try { j = JSON.parse(d); } catch { continue; }
         if (j.error) throw new ApiError(j.error.message, j.error.code);
-        const t = j.choices?.[0]?.delta?.content; if (t) onDelta(t);
+        const t = j.choices?.[0]?.delta?.content; if (t) { got = true; onDelta(t); }
+        finish = j.choices?.[0]?.finish_reason || finish;
       }
     }
-  } catch (e) { if (signal.aborted) return; throw e; }
+    return finish === 'stop' || !got ? 'done' : 'cut';
+  } catch (e) { if (signal.aborted) return 'done'; if (got && !(e instanceof ApiError)) return 'cut'; throw e; }
 }
