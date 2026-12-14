@@ -38,8 +38,8 @@ export const admin = {
   approveFree: (provider_id?: string) => adm<{ processed: number }>('approve-free', { provider_id, limit: 10 }),
 };
 
-export const video = (body: { prompt: string } | { id: string }, token?: string) => call<{ id?: string; status?: string; url?: string | null }>('/api/video', token, body);
-export const generateImage = (prompt: string, m: ModelInfo, token?: string) => call<{ image: string; text: string }>('/api/image', token, { prompt, provider_id: m.provider_id, model_id: m.model_id });
+export const video = (body: { prompt: string; image?: string } | { id: string }, token?: string) => call<{ id?: string; status?: string; url?: string | null }>('/api/video', token, body);
+export const generateImage = (prompt: string, m?: ModelInfo, token?: string, image?: string) => call<{ image: string; text: string }>('/api/image', token, { prompt, image, provider_id: m?.provider_id, model_id: m?.model_id });
 
 export interface ChatBody { provider_id: string; model_id: string; messages: { role: string; content: string }[]; temperature: number; max_tokens: number; system: string }
 

@@ -39,7 +39,7 @@ async function magicCreate(prompt) {
   return { id: `mh:${d.id}` };
 }
 
-export async function videoRoute(req, body) {
+export async function videoRoute(req, body, publish) {
   requireAccess(req);
   if (body?.id !== undefined) {
     if (!/^[\w.:=-]{1,600}$/.test(String(body.id))) throw new HttpError(400, 'bad_request', 'Invalid task id');
@@ -55,6 +55,12 @@ export async function videoRoute(req, body) {
   rateLimit(req, 'video', 2);
   const prompt = typeof body?.prompt === 'string' ? body.prompt.trim() : '';
   if (!prompt || prompt.length > 500) throw new HttpError(400, 'bad_request', 'Mô tả video phải từ 1 đến 500 ký tự');
+  if (body.image !== undefined) {
+    const m = String(body.image).match(/^data:image\/jpeg;base64,([A-Za-z0-9+/=]+)$/);
+    if (!m || !publish) throw new HttpError(400, 'bad_request', 'Ảnh tham khảo chỉ dùng được trên web đã deploy');
+    const d = await agnes('/v1/videos', { model: MODEL, prompt, mode: 'keyframe', first_frame: await publish(Buffer.from(m[1], 'base64')), seconds: '5', size: '720P', aspect_ratio: '9:16' });
+    return { id: d.video_id };
+  }
   if (!keyOf('AGNES_API_KEY') && keyOf('MAGIC_HOUR_API_KEY')) return magicCreate(prompt);
   try {
     const d = await agnes('/v1/videos', { model: MODEL, prompt, mode: 'text', seconds: '5', size: '720P', aspect_ratio: '9:16' });

@@ -4,10 +4,10 @@ import type { ModelInfo } from '../types';
 import { useEffect, useRef, useState } from 'react';
 import { ArrowUp, FileText, Film, Image as ImageIcon, ImagePlus, Loader2, Mic, Plus, Square, X } from 'lucide-react';
 
-interface Props { imageModels: ModelInfo[]; imageId: string; onImageModel: (id: string) => void; onSend: (t: string, image: boolean, files: Attachment[], video: boolean) => void; onStop: () => void; streaming: boolean; disabled: boolean; hint?: string; prefill: string; onPrefillUsed: () => void }
+interface Props { imageModels: ModelInfo[]; imageId: string; onImageModel: (id: string) => void; onSend: (t: string, image: boolean, files: Attachment[], video: boolean, think: boolean) => void; onStop: () => void; streaming: boolean; disabled: boolean; hint?: string; prefill: string; onPrefillUsed: () => void }
 
 export default function Composer({ imageModels, imageId, onImageModel, onSend, onStop, streaming, disabled, hint, prefill, onPrefillUsed }: Props) {
-  const [video, setVideo] = useState(false); const [v, setV] = useState(''); const [image, setImage] = useState(false);
+  const [think, setThink] = useState(false); const [video, setVideo] = useState(false); const [v, setV] = useState(''); const [image, setImage] = useState(false);
   const [files, setFiles] = useState<Attachment[]>([]); const [menu, setMenu] = useState(false);
   const [reading, setReading] = useState(false); const [listening, setListening] = useState(false); const [warn, setWarn] = useState('');
   const rec = useRef<any>(null);
@@ -29,18 +29,18 @@ export default function Composer({ imageModels, imageId, onImageModel, onSend, o
     r.onend = () => setListening(false);
     rec.current = r; setWarn(''); setListening(true); r.start();
   };
-  const blocked = video ? false : image ? !imageModels.length : disabled;
+  const blocked = video ? false : image ? !imageModels.length && !files.some((f) => f.image) : disabled;
   const ready = (!!v.trim() || (!image && !video && files.length > 0)) && !blocked && !reading; const ref = useRef<HTMLTextAreaElement>(null);
   useEffect(() => { if (prefill) { setV(prefill); onPrefillUsed(); ref.current?.focus(); } }, [prefill, onPrefillUsed]);
   useEffect(() => { const el = ref.current; if (el) { el.style.height = 'auto'; el.style.height = Math.min(el.scrollHeight, 200) + 'px'; } }, [v]);
-  const submit = () => { if (!ready || streaming) return; rec.current?.abort(); onSend(v.trim(), image, image || video ? [] : files, video); setV(''); if (!image && !video) setFiles([]); };
+  const submit = () => { if (!ready || streaming) return; rec.current?.abort(); onSend(v.trim(), image, files, video, think); setV(''); setFiles([]); };
   return (
     <div className="mx-auto w-full max-w-3xl px-3 safe-b composer-dock">
       {image && (imageModels.length
         ? <select value={imageId} onChange={(e) => onImageModel(e.target.value)} className="glass mb-2 w-full rounded-xl bg-[var(--bg)] px-3 py-2 text-sm">{imageModels.map((m) => <option key={m.provider_id + m.model_id} value={`${m.provider_id}|${m.model_id}`}>{m.provider_name} · {m.display_name}</option>)}</select>
         : <p className="mb-2 text-center text-xs text-muted">Chưa duyệt model tạo ảnh nào (Model registry → Tạo ảnh)</p>)}
       {warn && <p className="mb-2 text-center text-xs text-brand">{warn}</p>}
-      {(files.length > 0 || reading) && !image && (
+      {(files.length > 0 || reading) && (
         <div className="mb-2 flex flex-wrap items-center gap-2">
           {files.map((f, i) => (
             <span key={i} className="glass flex max-w-[11rem] items-center gap-2 rounded-xl p-1.5 text-xs">
@@ -54,12 +54,13 @@ export default function Composer({ imageModels, imageId, onImageModel, onSend, o
       )}
       {menu && (
         <div className="glass mb-2 w-52 overflow-hidden rounded-2xl text-sm">
-          <button className="flex w-full items-center gap-3 px-4 py-3" onClick={() => { setImage(false); setVideo(false); photo.current?.click(); }}><ImageIcon size={18} /> Gửi ảnh</button>
+          <button className="flex w-full items-center gap-3 px-4 py-3" onClick={() => { photo.current?.click(); }}><ImageIcon size={18} /> Gửi ảnh</button>
           <button className="flex w-full items-center gap-3 px-4 py-3" onClick={() => { setImage(false); setVideo(false); docs.current?.click(); }}><FileText size={18} /> Gửi tài liệu</button>
           <button className="flex w-full items-center gap-3 px-4 py-3" onClick={() => { setImage((x) => !x); setVideo(false); setMenu(false); }}><ImagePlus size={18} /> {image ? 'Tắt tạo ảnh' : 'Tạo ảnh'}</button>
           <button className="flex w-full items-center gap-3 px-4 py-3" onClick={() => { setVideo((x) => !x); setImage(false); setMenu(false); }}><Film size={18} /> {video ? 'Tắt tạo video' : 'Tạo video (free)'}</button>
         </div>
       )}
+      <button type="button" onClick={() => setThink((x) => !x)} aria-pressed={think} className={`glass mb-2 rounded-full px-3 py-1 text-xs font-semibold ${think ? 'text-brand2 ring-1 ring-brand' : 'text-muted'}`}>🧠 DeepThink{think ? ' · bật' : ''}</button>
       <input ref={photo} type="file" accept="image/*" multiple hidden onChange={pick} />
       <input ref={docs} type="file" accept=".pdf,.docx,.txt,.md,.csv,.json,.log,.js,.ts,.tsx,.jsx,.py,.java,.go,.rs,.c,.cpp,.html,.css,.xml,.yml,.yaml,.sh,text/*" multiple hidden onChange={pick} />
       <div className="glass focus-glass flex items-end gap-1 rounded-3xl p-2 transition-shadow">

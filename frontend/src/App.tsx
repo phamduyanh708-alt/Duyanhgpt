@@ -15,7 +15,7 @@ import { kv, localStore } from './services/storage';
 import type { Conv, ModelInfo, ModelRef, ProviderStatus, Settings } from './types';
 import { uid } from './utils/format';
 
-const DEFAULTS: Settings = { temperature: 0.7, maxTokens: 2048, systemPrompt: '', theme: 'dark', profileName: '' };
+const DEFAULTS: Settings = { temperature: 0.7, maxTokens: 8192, systemPrompt: '', theme: 'dark', profileName: '' };
 type View = 'chat' | 'settings' | 'admin';
 
 function AccessGate({ onSubmit, error }: { onSubmit: (t: string) => void; error: string }) {
@@ -34,7 +34,7 @@ function AccessGate({ onSubmit, error }: { onSubmit: (t: string) => void; error:
 }
 
 export default function App() {
-  const [settings, setSettings] = useState<Settings>(() => ({ ...DEFAULTS, ...kv.get('settings', {}) }));
+  const [settings, setSettings] = useState<Settings>(() => { const v = { ...DEFAULTS, ...kv.get('settings', {}) }; return v.maxTokens === 2048 ? { ...v, maxTokens: 8192 } : v; });
   const [convs, setConvs] = useState<Conv[]>([]); const [loadedConvs, setLoadedConvs] = useState(false);
   const [activeId, setActiveId] = useState<string | null>(null);
   const [view, setView] = useState<View>('chat'); const [drawer, setDrawer] = useState(false);
@@ -78,7 +78,7 @@ export default function App() {
   const newConv = (): Conv => { const c: Conv = { id: uid(), title: 'Cuộc trò chuyện mới', messages: [], updatedAt: Date.now(), model: null }; setConvs((a) => [c, ...a]); setActiveId(c.id); return c; };
   const go = (v: View) => { setView(v); setDrawer(false); };
   const imageModel = imageModels.find((m) => `${m.provider_id}|${m.model_id}` === imageId) ?? imageModels[0];
-  const sendText = (t: string, image: boolean, files: Attachment[] = [], vid = false) => { if (vid) { chat.createVideo(conv ?? newConv(), t); return; } if (image) { if (imageModel) chat.createImage(conv ?? newConv(), t, imageModel); } else chat.send(conv ?? newConv(), t, files); };
+  const sendText = (t: string, image: boolean, files: Attachment[] = [], vid = false, think = false) => { const ref = files.find((x) => x.image)?.image; if (vid) { chat.createVideo(conv ?? newConv(), t, ref); return; } if (image) { if (imageModel || ref) chat.createImage(conv ?? newConv(), t, imageModel, ref); } else chat.send(conv ?? newConv(), t, files, think); };
 
   if (needGate) return <AccessGate error={gateErr} onSubmit={(t) => { kv.set('access', t); setToken(t); setGateErr(''); }} />;
 
@@ -109,7 +109,7 @@ export default function App() {
             <div ref={scroller} className="scroll flex-1">
               {conv && conv.messages.length ? (
                 <div className="mx-auto max-w-3xl space-y-6 px-4 py-4">
-                  {conv.messages.map((m, i) => <Message key={m.id} msg={m} isLast={i === conv.messages.length - 1} streaming={chat.streaming} onRegenerate={() => chat.regenerate(conv)} />)}
+                  {conv.messages.map((m, i) => <Message key={m.id} msg={m} isLast={i === conv.messages.length - 1} streaming={chat.streaming} onRegenerate={() => chat.regenerate(conv)} onContinue={() => chat.send(conv, 'Viết tiếp chính xác từ chỗ đang dở, không lặp lại.')} />)}
                 </div>
               ) : <Welcome onPick={setPrefill} />}
             </div>

@@ -33,6 +33,13 @@ export default async (request, context) => {
     if (!routePath.startsWith('/api/')) return json(404, { error: { code: 'not_found', message: 'Unknown endpoint' } });
 
     if (route === 'GET /api/health') return json(200, health());
+    // Reference pictures must be publicly fetchable by the video provider; ids are unguessable.
+    const ref = route.match(/^GET \/api\/ref\/([0-9a-f-]{36})$/);
+    if (ref) {
+      const data = await getStore('duyanhgpt-refs').get(ref[1], { type: 'arrayBuffer' });
+      if (!data) return json(404, {});
+      return new Response(data, { headers: { 'content-type': 'image/jpeg' } });
+    }
     if (isSessionRoute(route)) {
       const s = session(route, req, await readJson(request), true);
       return json(200, s.body, { 'set-cookie': s.cookie });
@@ -68,7 +75,11 @@ export default async (request, context) => {
       if (route === 'POST /api/admin/keys') await blobs.set('keys', keys.exportKeys());
       return json(200, result);
     }
-    if (route === 'POST /api/video') return json(200, await videoRoute(req, await readJson(request)));
+    if (route === 'POST /api/video') return json(200, await videoRoute(req, await readJson(request), async (bytes) => {
+      const id = crypto.randomUUID();
+      await getStore({ name: 'duyanhgpt-refs', consistency: 'strong' }).set(id, new Blob([bytes]));
+      return `${new URL(request.url).origin}/api/ref/${id}`;
+    }));
     if (route === 'POST /api/image') return json(200, await imageRoute(req, await readJson(request)));
     if (route === 'GET /api/models') return json(200, { free_only: config.freeOnly, models: publicModels(), image_models: publicModels('image') });
     if (route === 'GET /api/providers') return json(200, { providers: providerStatus(false) });

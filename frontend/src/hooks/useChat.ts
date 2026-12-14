@@ -26,7 +26,7 @@ export function useChat({ patch, model, settings, token, onAuthError }: Opts) {
         return { role: m.role, content: (m.content + docs).slice(0, 32_000), ...(images.length ? { images } : {}) };
       });
       await streamChat(
-        { provider_id: model.provider_id, model_id: model.model_id, messages: ctx, temperature: settings.temperature, max_tokens: settings.maxTokens, system: settings.systemPrompt },
+        { provider_id: model.provider_id, model_id: model.model_id, messages: ctx, temperature: settings.temperature, max_tokens: settings.maxTokens, system: (history.at(-1)?.think ? 'Suy luận kỹ từng bước. Trình bày tóm tắt các bước trong mục "Suy luận" trước, rồi mới đến "Trả lời".\n\n' : '') + settings.systemPrompt },
         token, a.signal, (t) => setMsg((m) => ({ ...m, content: m.content + t })),
       );
     } catch (e) {
@@ -35,34 +35,34 @@ export function useChat({ patch, model, settings, token, onAuthError }: Opts) {
     } finally { setStreaming(false); ac.current = null; }
   }, [patch, model, settings, token, onAuthError]);
 
-  const send = useCallback((conv: Conv, text: string, files: Attachment[] = []) => {
-    const user: Msg = { id: uid(), role: 'user', content: text || 'Xem tệp đính kèm', ...(files.length ? { files } : {}) };
+  const send = useCallback((conv: Conv, text: string, files: Attachment[] = [], think = false) => {
+    const user: Msg = { think, id: uid(), role: 'user', content: text || 'Xem tệp đính kèm', ...(files.length ? { files } : {}) };
     const title = conv.messages.length ? conv.title : user.content.replace(/\s+/g, ' ').slice(0, 42);
     patch(conv.id, (c) => ({ ...c, title }));
     return run(conv.id, [...conv.messages, user]);
   }, [patch, run]);
 
-  const createImage = useCallback(async (conv: Conv, prompt: string, im: ModelInfo) => {
-    const user: Msg = { id: uid(), role: 'user', content: prompt };
+  const createImage = useCallback(async (conv: Conv, prompt: string, im?: ModelInfo, ref?: string) => {
+    const user: Msg = { id: uid(), role: 'user', content: prompt, ...(ref ? { files: [{ name: 'ảnh gốc', image: ref }] } : {}) };
     const aid = uid();
-    const draft: Msg = { id: aid, role: 'assistant', content: '', model: im.display_name, kind: 'image' };
+    const draft: Msg = { id: aid, role: 'assistant', content: '', model: ref ? 'Sửa ảnh' : im!.display_name, kind: 'image' };
     patch(conv.id, (c) => ({ ...c, title: c.messages.length ? c.title : prompt.slice(0, 42), messages: [...c.messages, user, draft], updatedAt: Date.now() }));
     const set = (x: Partial<Msg>) => patch(conv.id, (c) => ({ ...c, messages: c.messages.map((m) => (m.id === aid ? { ...m, ...x } : m)) }));
     setStreaming(true);
-    try { const r = await generateImage(prompt, im, token); set({ image: r.image, content: r.text || 'Ảnh đã tạo' }); }
+    try { const r = await generateImage(prompt, im, token, ref); set({ image: r.image, content: r.text || 'Ảnh đã tạo' }); }
     catch (e) { if (e instanceof ApiError && e.status === 401) onAuthError(); set({ error: e instanceof Error ? e.message : 'Đã xảy ra lỗi' }); }
     finally { setStreaming(false); }
   }, [patch, token, onAuthError]);
 
-  const createVideo = useCallback(async (conv: Conv, prompt: string) => {
-    const user: Msg = { id: uid(), role: 'user', content: prompt };
+  const createVideo = useCallback(async (conv: Conv, prompt: string, ref?: string) => {
+    const user: Msg = { id: uid(), role: 'user', content: prompt, ...(ref ? { files: [{ name: 'ảnh tham khảo', image: ref }] } : {}) };
     const aid = uid();
     const draft: Msg = { id: aid, role: 'assistant', content: 'Đang tạo video, chờ 1–5 phút và đừng đóng web…', model: 'Video AI', kind: 'image' };
     patch(conv.id, (c) => ({ ...c, title: c.messages.length ? c.title : prompt.slice(0, 42), messages: [...c.messages, user, draft], updatedAt: Date.now() }));
     const set = (x: Partial<Msg>) => patch(conv.id, (c) => ({ ...c, messages: c.messages.map((m) => (m.id === aid ? { ...m, ...x } : m)) }));
     const a = new AbortController(); ac.current = a; setStreaming(true);
     try {
-      const { id } = await video({ prompt }, token);
+      const { id } = await video({ prompt, image: ref }, token);
       for (let i = 0; i < 60; i++) {
         await new Promise((r) => setTimeout(r, 8000));
         if (a.signal.aborted) { set({ content: 'Đã dừng chờ video.' }); return; }

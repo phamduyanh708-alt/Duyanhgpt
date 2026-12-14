@@ -3,11 +3,12 @@ import ReactMarkdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
 import rehypeHighlight from 'rehype-highlight';
 import { AlertTriangle, Check, Copy, RefreshCw, Sparkles } from 'lucide-react';
+import { Code, Steps, Zoom } from './Extras';
 import type { Msg } from '../types';
 
-interface Props { msg: Msg; isLast: boolean; streaming: boolean; onRegenerate: () => void }
+interface Props { msg: Msg; isLast: boolean; streaming: boolean; onRegenerate: () => void; onContinue?: () => void }
 
-function Message({ msg, isLast, streaming, onRegenerate }: Props) {
+function Message({ msg, isLast, streaming, onRegenerate, onContinue }: Props) {
   const [copied, setCopied] = useState(false);
   const copy = async () => { try { await navigator.clipboard.writeText(msg.content); setCopied(true); setTimeout(() => setCopied(false), 1500); } catch { /* clipboard blocked */ } };
 
@@ -22,11 +23,12 @@ function Message({ msg, isLast, streaming, onRegenerate }: Props) {
       <div className="mt-1 grid h-8 w-8 shrink-0 place-items-center rounded-full btn-brand"><Sparkles size={16} /></div>
       <div className="min-w-0 flex-1">
         {msg.content ? (
-          <div className="md break-words text-[15px]"><ReactMarkdown remarkPlugins={[remarkGfm]} rehypePlugins={[rehypeHighlight]}>{msg.content}</ReactMarkdown></div>
+          <div className="md break-words text-[15px]"><ReactMarkdown remarkPlugins={[remarkGfm]} rehypePlugins={[rehypeHighlight]} components={{ pre: Code }}>{msg.content}</ReactMarkdown></div>
         ) : busy ? <div className="dots py-3" aria-label="Đang trả lời"><span /><span /><span /></div> : null}
+        {busy && <Steps started={!!msg.content} />}
         {msg.image && (
           <div className="mt-2">
-            <img src={msg.image} alt="Ảnh tạo bởi Nano Banana" className="max-w-full rounded-2xl" />
+            <Zoom src={msg.image} />
             <a href={msg.image} download={`nano-banana-${msg.id}.${msg.image.includes('image/jpeg') ? 'jpg' : 'png'}`} className="mt-1 inline-block text-sm font-semibold text-brand2">Tải ảnh</a>
           </div>
         )}
@@ -34,6 +36,7 @@ function Message({ msg, isLast, streaming, onRegenerate }: Props) {
           <div className="mt-2">
             <video src={msg.video} controls playsInline className="max-w-full rounded-2xl" />
             <a href={msg.video} target="_blank" rel="noreferrer" className="mt-1 inline-block text-sm font-semibold text-brand2">Mở / tải video</a>
+            <button onClick={(e) => (e.currentTarget.parentElement?.querySelector('video') as HTMLVideoElement)?.requestFullscreen()} className="ml-4 text-sm font-semibold text-brand2">Phóng to</button>
           </div>
         )}
         {msg.error && (
@@ -48,6 +51,7 @@ function Message({ msg, isLast, streaming, onRegenerate }: Props) {
           <div className="mt-1 flex items-center gap-1 text-muted">
             <button onClick={copy} className="flex items-center gap-1 rounded-lg p-1.5 text-xs hover:text-ink" aria-label="Sao chép">{copied ? <Check size={15} /> : <Copy size={15} />}{copied ? 'Đã chép' : ''}</button>
             {isLast && msg.kind !== 'image' && <button onClick={onRegenerate} className="rounded-lg p-1.5 hover:text-ink" aria-label="Tạo lại câu trả lời"><RefreshCw size={15} /></button>}
+            {isLast && !msg.kind && onContinue && <button onClick={onContinue} className="rounded-lg px-1.5 text-xs font-semibold text-brand2">Viết tiếp</button>}
             {msg.model && <span className="ml-1 truncate text-xs">{msg.model}</span>}
           </div>
         )}
