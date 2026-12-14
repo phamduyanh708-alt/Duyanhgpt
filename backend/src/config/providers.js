@@ -12,6 +12,7 @@ const PRESETS = [
   { id: 'cohere', name: 'Cohere', baseUrl: 'https://api.cohere.com/compatibility/v1', keyEnv: 'COHERE_API_KEY', exposesPricing: false },
   { id: 'cerebras', name: 'Cerebras', baseUrl: 'https://api.cerebras.ai/v1', keyEnv: 'CEREBRAS_API_KEY', exposesPricing: false },
   { id: 'mistral', name: 'Mistral AI', baseUrl: 'https://api.mistral.ai/v1', keyEnv: 'MISTRAL_API_KEY', exposesPricing: false },
+  { id: 'xkiro', name: 'xKiro', baseUrl: 'https://api.xkiro.com/v1', keyEnv: 'XKIRO_API_KEY', exposesPricing: false },
   { id: 'deepseek', name: 'DeepSeek', baseUrl: 'https://api.deepseek.com/v1', keyEnv: 'DEEPSEEK_API_KEY', exposesPricing: false },
   { id: 'openai', name: 'OpenAI', baseUrl: 'https://api.openai.com/v1', keyEnv: 'OPENAI_API_KEY', exposesPricing: false },
   { id: 'nvidia', name: 'NVIDIA NIM', baseUrl: 'https://integrate.api.nvidia.com/v1', keyEnv: 'NVIDIA_API_KEY', exposesPricing: false },

@@ -5,7 +5,7 @@ import path from 'node:path';
 import { config } from '../config/index.js';
 import { HttpError } from '../util.js';
 
-const NAMES = /^(OPENROUTER|GEMINI|GROQ|SAMBANOVA|COHERE|CEREBRAS|MISTRAL|DEEPSEEK|OPENAI|NVIDIA|AGNES|MAGIC_HOUR|ACEMUSIC)_API_KEY$|^CLOUDFLARE_(API_TOKEN|ACCOUNT_ID)$/;
+const NAMES = /^(OPENROUTER|GEMINI|GROQ|SAMBANOVA|COHERE|CEREBRAS|MISTRAL|DEEPSEEK|OPENAI|NVIDIA|AGNES|MAGIC_HOUR|ACEMUSIC|XKIRO)_API_KEY$|^CLOUDFLARE_(API_TOKEN|ACCOUNT_ID)$/;
 export const overrides = {};
 const secret = () => crypto.createHash('sha256').update(`duyanh-keys:${config.adminToken}`).digest();
 

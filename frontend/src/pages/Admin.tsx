@@ -92,7 +92,7 @@ export default function AdminPage() {
         </div>
         <div className="flex flex-wrap gap-2">
           <button className="btn-brand flex items-center gap-2 rounded-xl px-3 py-2 text-sm font-semibold" disabled={!!busy} onClick={() => act('refresh', () => admin.refresh())}>{busy === 'refresh' ? <Loader2 size={16} className="animate-spin" /> : <RefreshCw size={16} />} Discover & refresh</button>
-          <button className="glass flex items-center gap-2 rounded-xl px-3 py-2 text-sm font-semibold" disabled={!!busy} onClick={() => act('bulk', () => admin.approveFree())}>{busy === 'bulk' ? <Loader2 size={16} className="animate-spin" /> : <CheckCircle2 size={16} />} Approve & test 10 models đã xác minh</button>
+          <button className="glass flex items-center gap-2 rounded-xl px-3 py-2 text-sm font-semibold" disabled={!!busy} onClick={() => act('bulk', () => admin.approveFree(fp || undefined))}>{busy === 'bulk' ? <Loader2 size={16} className="animate-spin" /> : <CheckCircle2 size={16} />} Approve & test 10 models đã xác minh</button>
           <button className="glass rounded-xl px-3 py-2 text-sm" onClick={() => { admin.logout().finally(() => setAuthed(false)); }}>Đăng xuất</button>
         </div>
         {err && <p className="glass rounded-xl px-3 py-2 text-sm text-brand">{err}</p>}

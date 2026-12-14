@@ -49,6 +49,9 @@ export function normalize(p, m) {
     } // negative values (e.g. "-1" for routers) => stays UNKNOWN
   }
 
+  // xKiro tags every model with the plan tier that may call it.
+  if (p.id === 'xkiro' && m.access_tier) status = m.access_tier === 'free' ? 'FREE' : 'PAID';
+
   const mods = Array.isArray(arch.input_modalities) ? arch.input_modalities : null;
   const params = Array.isArray(m.supported_parameters) ? m.supported_parameters : null;
   return {
