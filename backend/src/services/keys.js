@@ -5,7 +5,7 @@ import path from 'node:path';
 import { config } from '../config/index.js';
 import { HttpError } from '../util.js';
 
-const NAMES = /^(OPENROUTER|GEMINI|GROQ|SAMBANOVA|COHERE|CEREBRAS|MISTRAL|DEEPSEEK|OPENAI|NVIDIA|AGNES|MAGIC_HOUR|ACEMUSIC|XKIRO)_API_KEY$|^CLOUDFLARE_(API_TOKEN|ACCOUNT_ID)$/;
+const NAMES = /^(OPENROUTER|GEMINI|GROQ|SAMBANOVA|COHERE|CEREBRAS|MISTRAL|DEEPSEEK|OPENAI|NVIDIA|AGNES|MAGIC_HOUR|ACEMUSIC|XKIRO|AETHER)_API_KEY$|^AETHER_BASE_URL$|^CLOUDFLARE_(API_TOKEN|ACCOUNT_ID)$/;
 export const overrides = {};
 const secret = () => crypto.createHash('sha256').update(`duyanh-keys:${config.adminToken}`).digest();
 
@@ -13,7 +13,7 @@ export function setFromText(text) {
   const saved = [];
   for (const line of String(text || '').split(/\r?\n/)) {
     const m = line.trim().match(/^([A-Z_]+)\s*=\s*["']?([!-~]{0,300}?)["']?$/);
-    if (!m || !NAMES.test(m[1])) continue;
+    if (!m || !NAMES.test(m[1]) || (m[1] === 'AETHER_BASE_URL' && m[2] && !m[2].startsWith('https://'))) continue;
     if (m[2]) overrides[m[1]] = m[2]; else delete overrides[m[1]];
     saved.push(m[1]);
   }
