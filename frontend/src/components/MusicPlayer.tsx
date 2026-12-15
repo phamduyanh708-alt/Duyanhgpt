@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { Disc3, ListMusic, Music2, Pause, Play, SkipBack, SkipForward, VolumeX, X } from 'lucide-react';
 
-const TRACKS = [
+const LOCAL = [
   { name: 'Trapqueen', file: 'Trapqueen.mp3' },
   { name: 'Starboy', file: 'Starboy.mp3' },
   { name: 'STRUCT', file: 'STRUCT.mp3' },
@@ -13,21 +13,42 @@ const TRACKS = [
   { name: 'DTTG', file: 'DTTG.mp3' },
 ];
 
+interface Item { name: string; src: string }
+const TRACKS: Item[] = LOCAL.map((t) => ({ name: t.name, src: `/music/${encodeURIComponent(t.file)}` }));
+const AUDIUS = 'https://api.audius.co/v1';
+
 export default function MusicPlayer() {
+  const [list, setList] = useState<Item[]>(TRACKS);
+  const [q, setQ] = useState(''); const [found, setFound] = useState<(Item & { by: string })[]>([]); const [msg, setMsg] = useState('');
+  const search = async () => {
+    if (!q.trim()) return;
+    setMsg('Đang tìm…'); setFound([]);
+    try {
+      const r = await fetch(`${AUDIUS}/tracks/search?query=${encodeURIComponent(q.trim())}&limit=12&app_name=DuyAnhGPT`);
+      const d = (await r.json()).data || [];
+      setFound(d.map((t: any) => ({ name: t.title, by: t.user?.name || '', src: `${AUDIUS}/tracks/${t.id}/stream?app_name=DuyAnhGPT` })));
+      setMsg(d.length ? '' : 'Không tìm thấy bài nào');
+    } catch { setMsg('Không tìm được nhạc, thử lại sau'); }
+  };
+  const playFound = (t: Item) => {
+    const i = list.findIndex((x) => x.src === t.src);
+    if (i >= 0) setIndex(i); else { setList((l) => [...l, { name: t.name, src: t.src }]); setIndex(list.length); }
+    setPlaying(true);
+  };
   const audio = useRef<HTMLAudioElement>(null);
   const [open, setOpen] = useState(false);
   const [index, setIndex] = useState(0);
   const [playing, setPlaying] = useState(false);
   const [muted, setMuted] = useState(false);
 
-  const track = TRACKS[index];
-  const next = () => setIndex((i) => (i + 1) % TRACKS.length);
-  const previous = () => setIndex((i) => (i - 1 + TRACKS.length) % TRACKS.length);
+  const track = list[index] ?? list[0];
+  const next = () => setIndex((i) => (i + 1) % list.length);
+  const previous = () => setIndex((i) => (i - 1 + list.length) % list.length);
 
   useEffect(() => {
     const el = audio.current;
     if (!el) return;
-    el.src = `/music/${encodeURIComponent(track.file).replace(/%2F/g, '/')}`;
+    el.src = track.src;
     el.load();
     if (playing) el.play().catch(() => setPlaying(false));
   }, [index]);
@@ -77,7 +98,7 @@ export default function MusicPlayer() {
             </div>
             <div className="min-w-0 flex-1">
               <p className="truncate text-sm font-semibold">{track.name}</p>
-              <p className="text-xs text-muted">{playing ? 'Đang phát' : 'Đã tạm dừng'} · {index + 1}/{TRACKS.length}</p>
+              <p className="text-xs text-muted">{playing ? 'Đang phát' : 'Đã tạm dừng'} · {index + 1}/{list.length}</p>
             </div>
           </div>
 
@@ -93,9 +114,23 @@ export default function MusicPlayer() {
           </div>
           <button onClick={stopMusic} className="mb-2 w-full rounded-lg border border-[var(--border)] px-3 py-2 text-xs font-semibold text-muted hover:bg-white/5">Tắt nhạc</button>
 
+          <form onSubmit={(e) => { e.preventDefault(); search(); }} className="mb-2 flex gap-2">
+            <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Tìm bài hát trên Audius…" className="glass min-w-0 flex-1 rounded-lg px-3 py-2 text-sm" />
+            <button className="btn-brand rounded-lg px-3 text-sm font-semibold">Tìm</button>
+          </form>
+          {msg && <p className="mb-2 text-center text-xs text-muted">{msg}</p>}
+          {found.length > 0 && (
+            <div className="mb-2 max-h-44 space-y-1 overflow-y-auto">
+              {found.map((t) => (
+                <button key={t.src} onClick={() => playFound(t)} className="flex w-full flex-col rounded-lg px-3 py-2 text-left text-sm hover:bg-white/5">
+                  <span className="truncate">{t.name}</span><span className="truncate text-xs text-muted">{t.by}</span>
+                </button>
+              ))}
+            </div>
+          )}
           <div className="max-h-56 space-y-1 overflow-y-auto">
-            {TRACKS.map((item, i) => (
-              <button key={item.file} onClick={() => { setIndex(i); setPlaying(true); }}
+            {list.map((item, i) => (
+              <button key={item.src} onClick={() => { setIndex(i); setPlaying(true); }}
                 className={`flex w-full items-center gap-2 rounded-lg px-3 py-2.5 text-left text-sm transition ${i === index ? 'bg-brand/15 text-brand2' : 'hover:bg-white/5'}`}>
                 <span className="w-5 text-center text-xs text-muted">{i === index && playing ? '♫' : String(i + 1).padStart(2, '0')}</span>
                 <span className="min-w-0 flex-1 truncate">{item.name}</span>
