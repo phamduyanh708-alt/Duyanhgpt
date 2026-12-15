@@ -55,3 +55,4 @@ html.netlify-badge .badge-pad { padding-bottom: 76px; }
 :is([data-theme='clay'], [data-theme='onyx']) .composer-box.composer-box { background: linear-gradient(var(--glass), var(--glass)) padding-box, linear-gradient(105deg, #ff2d55, #ff9f1c 25%, #ffe14d 40%, #2ee6a6 58%, #3aa0ff 76%, #b45cff) border-box; border-width: 3px; }
 :is([data-theme='clay'], [data-theme='onyx']) .btn-brand { background: var(--pop); color: #17072f; border-radius: 22px 22px 8px 22px; box-shadow: 0 6px 0 var(--drop), inset 3px 4px 8px rgba(255,255,255,.55), inset -4px -5px 9px rgba(0,0,0,.22); }
 [data-theme='onyx'] .btn-brand { color: #fff; }
+.music-panel.music-panel { background: var(--bg); backdrop-filter: none; -webkit-backdrop-filter: none; }
